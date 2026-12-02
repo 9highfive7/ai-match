@@ -5,10 +5,11 @@ const fs = require("fs");
 const path = require("path");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "ai-match.html"), "utf8");
-const svcBlock = html.slice(html.indexOf("var SERVICES"), html.indexOf("var QUESTIONS"));
-const NAMES = [...svcBlock.matchAll(/id: "[^"]+", name: "([^"]+)"/g)].map(m => m[1]);
-const block = html.slice(html.indexOf("var QUESTIONS"), html.indexOf("var SUBSIDY_RULES"));
-const T = [...block.matchAll(/s: \[([\d, ]+)\]/g)].map(m => m[1].split(",").map(Number));
+const from = html.indexOf("const SERVICES"), to = html.indexOf("const REDUCED");
+if (from < 0 || to < 0) { console.error("ai-match.html に SERVICES / QUESTIONS が見つかりません"); process.exit(1); }
+const { SERVICES, QUESTIONS } = new Function(html.slice(from, to) + "; return { SERVICES, QUESTIONS };")();
+const NAMES = SERVICES.map(s => s.name);
+const T = QUESTIONS.map(q => q.s);
 const S = NAMES.length;
 if (T.length === 0) { console.error("QUESTIONS の配点が見つかりません"); process.exit(1); }
 if (T.some(s => s.length !== S)) { console.error(`配点の数がサービス数（${S}）と合わないカードがあります`); process.exit(1); }
@@ -28,7 +29,7 @@ for (let m = 0; m < total; m++) {
 const p = n => (n / total * 100).toFixed(1) + "%";
 r.pct.sort((a, b) => a - b);
 const spread = (Math.max(...r.single) - Math.min(...r.single)) / total * 100;
-const tieLabel = { 2: "ダブル", 3: "トリプル", 4: "全員同点" };
+const tieLabel = { 2: "ダブル", 3: "トリプル" };
 
 console.log(`サービス ${S}つ / 質問 ${N}問 / ${total}通り`);
 console.log("合計点      :", NAMES.map((n, k) => `${n} ${T.reduce((a, s) => a + s[k], 0)}`).join(" / "));
