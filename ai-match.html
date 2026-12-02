@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AIマッチ診断</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fff5f2;
+    --bg-soft: #ffe9e4;
+    --card: #ffffff;
+    --ink: #3d2c29;
+    --ink-soft: #8a6f68;
+    --line: #f3d9d2;
+    --coral: #ff6b81;
+    --coral-deep: #f04e68;
+    --coral-soft: #ffe3e8;
+    --nope: #7d8a99;
+    --gold: #c9a227;
+    --warn-bg: #fffafa;
+    --shadow: 0 14px 30px rgba(214, 110, 100, .22);
+    --shadow-sm: 0 6px 16px rgba(214, 110, 100, .16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #241a1c; --bg-soft: #322225; --card: #33262a; --ink: #f7e9e6; --ink-soft: #c4a49c;
+      --line: #4c363c; --coral: #ff8296; --coral-deep: #ff6b81; --coral-soft: #4a2b33; --warn-bg: #3a2328;
+      --shadow: 0 14px 30px rgba(0, 0, 0, .45); --shadow-sm: 0 6px 16px rgba(0, 0, 0, .35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #241a1c; --bg-soft: #322225; --card: #33262a; --ink: #f7e9e6; --ink-soft: #c4a49c;
+    --line: #4c363c; --coral: #ff8296; --coral-deep: #ff6b81; --coral-soft: #4a2b33; --warn-bg: #3a2328;
+    --shadow: 0 14px 30px rgba(0, 0, 0, .45); --shadow-sm: 0 6px 16px rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, var(--bg-soft) 0, transparent 42%),
+      radial-gradient(circle at 88% 92%, var(--bg-soft) 0, transparent 45%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, a.btn { font-family: inherit; cursor: pointer; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap {
+    max-width: 440px; margin: 0 auto;
+    padding-block: 16px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    min-height: 100dvh; display: flex; flex-direction: column; }
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; flex: 1 1 auto; animation: fadeIn .35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- start ---------- */
+  .hero { text-align: center; padding: 14px 4px 4px; }
+  .hero-badge { display: inline-block; background: var(--coral-soft); color: var(--coral-deep); font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 999px; letter-spacing: .04em; }
+  .hero h1 { font-size: 40px; font-weight: 800; margin: 14px 0 6px; }
+  .hero h1 .h { color: var(--coral); }
+  .hero .lead { margin: 0 auto; max-width: 330px; font-size: 15px; line-height: 1.75; color: var(--ink-soft); font-weight: 500; }
+  .note { margin: 14px auto 0; background: var(--card); border: 2px dashed var(--line); border-radius: 16px; padding: 11px 15px; font-size: 13.5px; line-height: 1.7; font-weight: 500; max-width: 360px; text-align: left; }
+  .note strong { color: var(--coral-deep); }
+  .note.warn { border-style: solid; border-color: var(--coral-soft); background: var(--warn-bg); }
+  .cands h2 { font-size: 13px; font-weight: 800; color: var(--ink-soft); text-align: center; margin: 24px 0 10px; letter-spacing: .08em; }
+  .cand { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 11px 14px; box-shadow: var(--shadow-sm); margin-bottom: 9px; }
+  .dot { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; letter-spacing: -.02em; }
+  .cand .nm { font-weight: 800; font-size: 16px; }
+  .cand .ps { font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
+  .cand .qt { font-size: 12.5px; color: var(--ink-soft); margin-top: 1px; line-height: 1.5; }
+  .btn-main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border: none; border-radius: 999px; background: var(--coral); color: #fff; font-size: 17px; font-weight: 800; box-shadow: 0 12px 24px rgba(240, 78, 104, .33); text-decoration: none; transition: transform .15s ease, background .15s ease; }
+  .btn-main:active { transform: scale(.97); background: var(--coral-deep); }
+  .btn-ghost { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: 14.5px; font-weight: 800; text-decoration: none; }
+  .btn-ghost:active { background: var(--bg-soft); }
+  #start-btn { margin-top: 22px; }
+  .meta { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 10px; font-weight: 500; line-height: 1.7; }
+
+  /* ---------- quiz ---------- */
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; }
+  .logo { font-weight: 800; font-size: 18px; }
+  .logo .h { color: var(--coral); }
+  .pill { font-size: 13px; font-weight: 800; color: var(--coral-deep); background: var(--coral-soft); padding: 6px 12px; border-radius: 999px; }
+  .deck { position: relative; flex: 1 1 auto; min-height: 430px; max-height: 560px; }
+  .pcard {
+    position: absolute; inset: 0;
+    border-radius: 24px; background: var(--card); box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    will-change: transform; cursor: grab;
+  }
+  .pcard:active { cursor: grabbing; }
+  .pcard.behind { transform: scale(.94) translateY(12px); box-shadow: var(--shadow-sm); pointer-events: none; }
+  .pcard.behind > :not(.stamp) { opacity: .6; }
+  .pcard.snap { transition: transform .25s ease; }
+  .pcard.fly-right { transition: transform .3s ease-in, opacity .3s ease-in; transform: translateX(140%) rotate(16deg) !important; opacity: 0; }
+  .pcard.fly-left { transition: transform .3s ease-in, opacity .3s ease-in; transform: translateX(-140%) rotate(-16deg) !important; opacity: 0; }
+  .pcard.enter { animation: cardIn .3s ease; }
+  @keyframes cardIn { from { opacity: 0; transform: scale(.96) translateY(10px); } to { opacity: 1; transform: none; } }
+  .photo { position: relative; flex: 0 0 56%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .art { position: relative; font-size: 96px; line-height: 1; filter: drop-shadow(0 10px 18px rgba(0,0,0,.18)); transform: translateY(-12px); }
+  .art small { position: absolute; right: -28px; top: -14px; font-size: 36px; }
+  .segs { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 2; }
+  .segs i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.45); }
+  .segs i.on { background: #fff; }
+  .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(to top, rgba(30,18,20,.62), rgba(30,18,20,0)); }
+  .ttl { position: absolute; left: 18px; right: 18px; bottom: 14px; color: #fff; z-index: 2; }
+  .ttl .q { font-size: 12px; font-weight: 800; opacity: .9; letter-spacing: .06em; }
+  .ttl .t { font-size: 27px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .bio { flex: 1 1 auto; padding: 14px 18px 16px; display: flex; flex-direction: column; min-height: 0; }
+  .bio .say { font-size: 17px; font-weight: 800; line-height: 1.6; margin: 0; }
+  .bio .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .bio .tags span { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); background: var(--bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 9px; }
+  .bio .ex { margin-top: auto; padding-top: 8px; font-size: 13px; color: var(--ink-soft); font-weight: 500; line-height: 1.6; }
+  .bio .ex b { color: var(--coral-deep); font-weight: 800; margin-right: 4px; }
+  .stamp { position: absolute; top: 46px; z-index: 5; font-weight: 800; font-size: 23px; padding: 4px 14px; border-radius: 10px; border: 3.5px solid currentColor; background: rgba(255,255,255,.92); opacity: 0; pointer-events: none; }
+  .stamp.like { left: 18px; color: var(--coral-deep); transform: rotate(-12deg); }
+  .stamp.nope { right: 18px; color: var(--nope); transform: rotate(12deg); }
+  .btnrow { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 18px 0 4px; }
+  .rbtn { border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; flex-direction: column; background: var(--card); box-shadow: var(--shadow-sm); transition: transform .12s ease; }
+  .rbtn:active { transform: scale(.9); }
+  .rbtn.undo { width: 46px; height: 46px; color: var(--gold); font-size: 19px; }
+  .rbtn.undo:disabled { opacity: .35; cursor: default; }
+  .rbtn.nope { width: 66px; height: 66px; color: var(--nope); font-size: 27px; border: 2px solid var(--line); }
+  .rbtn.like { width: 80px; height: 80px; color: #fff; font-size: 34px; background: var(--coral); box-shadow: 0 10px 22px rgba(240,78,104,.4); }
+  .rbtn .cap { font-size: 10px; font-weight: 800; margin-top: 1px; }
+  .rbtn.spacer { visibility: hidden; width: 46px; height: 46px; }
+  .kbd { text-align: center; font-size: 12px; color: var(--ink-soft); margin-top: 10px; font-weight: 500; }
+  @media (hover: none) { .kbd { display: none; } }
+
+  /* ---------- match ---------- */
+  .match {
+    flex: 1 1 auto; min-height: calc(100dvh - 56px); border-radius: 28px;
+    background: radial-gradient(circle at 50% 36%, rgba(255,255,255,.18), transparent 55%), linear-gradient(165deg, #ff8a7a 0%, #f04e68 55%, #b8325a 100%);
+    color: #fff; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 64px 24px 32px;
+  }
+  .match .hi { font-size: 13px; font-weight: 800; letter-spacing: .2em; opacity: .9; }
+  .match h2 { font-size: 31px; font-weight: 800; margin: 6px 0 0; line-height: 1.3; text-shadow: 0 4px 16px rgba(120,20,40,.3); }
+  .pair { display: flex; align-items: center; justify-content: center; margin: 38px 0 0; position: relative; }
+  .bubble { flex: 0 0 auto; width: 116px; height: 116px; border-radius: 50%; border: 4px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; color: #fff; box-shadow: 0 12px 26px rgba(90,10,30,.3); }
+  .bubble.you { background: #fff; color: var(--coral-deep); transform: rotate(-8deg); }
+  .bubble.you .em { font-size: 38px; line-height: 1; }
+  .bubble.you .lb { font-size: 13px; margin-top: 4px; }
+  .pair .heart { flex: 0 0 auto; width: 38px; height: 38px; margin: 0 -10px; border-radius: 50%; background: #fff; color: var(--coral-deep); display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 2; box-shadow: 0 6px 16px rgba(90,10,30,.3); }
+  .ais { display: flex; }
+  .ais .bubble { transform: rotate(8deg); }
+  .pair.multi .bubble { width: 92px; height: 92px; font-size: 15px; }
+  .pair.multi .ais .bubble + .bubble { margin-left: -16px; }
+  .pair.multi .bubble.you .em { font-size: 30px; }
+  .match .who { margin-top: 16px; font-size: 13.5px; font-weight: 800; opacity: .95; }
+  .match .compat { margin-top: 18px; font-size: 15px; font-weight: 800; }
+  .match .compat b { font-size: 46px; display: block; line-height: 1.05; }
+  .match .why { font-size: 13.5px; font-weight: 500; opacity: .95; margin-top: 8px; line-height: 1.7; }
+  .match .acts { margin-top: auto; padding-top: 28px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .match .acts .p { border: none; border-radius: 999px; background: #fff; color: var(--coral-deep); font-weight: 800; font-size: 16px; min-height: 54px; }
+  .match .acts .g { border: 2px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 14px; min-height: 46px; }
+
+  /* ---------- result ---------- */
+  .rhead { text-align: center; padding-top: 8px; }
+  .rhead .burst { font-size: 14px; font-weight: 800; color: var(--coral-deep); letter-spacing: .06em; }
+  .rhead h2 { font-size: 25px; font-weight: 800; line-height: 1.45; margin: 6px 0 4px; }
+  .rhead p { margin: 0; font-size: 14px; color: var(--ink-soft); font-weight: 500; line-height: 1.7; }
+  .prof { background: var(--bg); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow); margin-top: 18px; }
+  .prof-hero { position: relative; min-height: 170px; color: #fff; padding: 18px 20px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .prof-hero .matched { position: absolute; top: 16px; left: 18px; font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,.22); padding: 4px 10px; border-radius: 999px; }
+  .prof-hero .pct { position: absolute; top: 14px; right: 16px; text-align: center; background: #fff; color: var(--coral-deep); border-radius: 16px; padding: 6px 11px; box-shadow: 0 6px 14px rgba(0,0,0,.15); }
+  .prof-hero .pct b { display: block; font-size: 23px; line-height: 1.1; }
+  .prof-hero .pct span { font-size: 10px; font-weight: 800; color: #8a6f68; }
+  .prof-hero .nm { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .prof-hero .ps { font-size: 13.5px; font-weight: 700; opacity: .95; margin-top: 4px; }
+  .prof-body { padding: 16px 16px 20px; }
+  .quote { background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 15px; font-weight: 800; line-height: 1.6; box-shadow: 0 4px 12px rgba(214,110,100,.12); position: relative; margin: 0; }
+  .quote::before { content: ""; position: absolute; top: -8px; left: 24px; border: 8px solid transparent; border-bottom-color: var(--card); border-top: 0; }
+  .ptags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .ptags span { font-size: 12px; font-weight: 800; background: var(--coral-soft); color: var(--coral-deep); border-radius: 999px; padding: 5px 10px; }
+  .sec { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); letter-spacing: .06em; margin: 20px 0 8px; }
+  .strength { font-size: 14px; line-height: 1.75; font-weight: 500; margin: 0; }
+  .basis { font-size: 13px; font-weight: 700; color: var(--coral-deep); margin: 0 0 8px; }
+  .reason { display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+  .reason .mini { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .reason .pt { margin-left: auto; color: var(--coral-deep); font-weight: 800; font-size: 12px; }
+  .price { background: var(--card); border-radius: 16px; padding: 12px 14px; }
+  .price .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .price .row b { font-size: 19px; color: var(--ink); white-space: nowrap; }
+  .price .bar { position: relative; height: 14px; background: var(--line); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .price .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+  .price .cap { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-soft); margin-top: 5px; font-weight: 500; }
+  .price .self { margin-top: 10px; background: var(--coral-soft); color: var(--coral-deep); font-weight: 800; font-size: 13.5px; border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .price .chk { margin-top: 6px; font-size: 11px; color: var(--ink-soft); text-align: right; }
+  .price .chk b { color: var(--coral-deep); }
+  .prompt { background: var(--card); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.7; font-weight: 500; margin: 0; }
+  .copy { margin-top: 8px; min-height: 44px; width: 100%; border-radius: 12px; border: 2px solid var(--coral); background: transparent; color: var(--coral-deep); font-size: 14px; font-weight: 800; }
+  .copy:active { background: var(--coral-soft); }
+  .panel { background: var(--card); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 4px 16px 14px; margin-top: 18px; }
+  .rules { list-style: none; margin: 0; padding: 10px 14px; background: var(--bg); border-radius: 14px; border: 2px dashed var(--line); }
+  .rules li { font-size: 13px; font-weight: 500; line-height: 1.6; padding: 3px 0 3px 18px; position: relative; }
+  .rules li::before { content: "✓"; position: absolute; left: 0; color: var(--coral-deep); font-weight: 800; }
+  .rules b { color: var(--coral-deep); }
+  .tip { margin: 8px 2px 0; font-size: 12px; color: var(--ink-soft); font-weight: 500; line-height: 1.6; }
+  .todo label { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; font-weight: 700; line-height: 1.5; padding: 9px 0; border-bottom: 1.5px dashed var(--line); cursor: pointer; }
+  .todo label:last-child { border-bottom: none; }
+  .todo input { margin-top: 3px; accent-color: var(--coral); width: 16px; height: 16px; flex: 0 0 auto; }
+  .actions { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .compare { display: none; margin-top: 4px; }
+  .compare.show { display: block; }
+  .cmp { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
+  .cmp .info { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; font-weight: 500; }
+  .cmp .info b { color: var(--ink); font-size: 15px; }
+  .cmp .pc { flex: 0 0 auto; text-align: center; color: var(--coral-deep); font-weight: 800; font-size: 20px; line-height: 1.1; }
+  .cmp .pc span { display: block; font-size: 10px; color: var(--ink-soft); }
+  .try { background: var(--card); border-radius: 18px; box-shadow: var(--shadow-sm); padding: 14px; margin-top: 12px; }
+  .try .hd { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .try .hd .dot { width: 40px; height: 40px; font-size: 11px; }
+  .try .hd b { font-size: 15px; }
+  .try .prompt { background: var(--bg); }
+  .try .btn-ghost { margin-top: 8px; min-height: 44px; font-size: 13.5px; }
+  .fine { margin-top: 22px; font-size: 12px; line-height: 1.8; color: var(--ink-soft); font-weight: 500; }
+  .fine ul { margin: 0; padding-left: 18px; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 700; padding: 12px 20px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; z-index: 60; max-width: calc(100vw - 40px); text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  :focus-visible { outline: 3px solid #4b8bf5; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .screen.active, .pcard.enter { animation: none; }
+    .pcard.snap, .pcard.fly-left, .pcard.fly-right { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="wrap">
+
+  <!-- ======== START ======== -->
+  <section class="screen active" id="screen-start" aria-labelledby="t-start">
+    <div class="hero">
+      <span class="hero-badge">AIサービス・マッチング診断</span>
+      <h1 id="t-start">AIマッチ診断<span class="h">♥</span></h1>
+      <p class="lead">「わかる！」と思ったカードを右にスワイプするだけ。あなたにぴったりのAIサービスと、その理由がわかります。</p>
+      <div class="note">2027年1月から、AIサービスの月額料金を<strong>会社が毎月最大5,000円まで補助</strong>。せっかくなら、自分に合う1つを選びましょう。</div>
+      <div class="note warn">⚠️ <strong>会社の情報・現場の情報・個人情報</strong>は、AIに入力しないルールです。</div>
+    </div>
+    <div class="cands">
+      <h2>今日の候補はこの3つ</h2>
+      <div id="cands"></div>
+    </div>
+    <button class="btn-main" id="start-btn" type="button">診断をはじめる ♥</button>
+    <p class="meta">全10問・約1分<br>右スワイプ＝「わかる！」／左＝「ちがうかも」<br>回答はどこにも送信・保存されません</p>
+  </section>
+
+  <!-- ======== QUIZ ======== -->
+  <section class="screen" id="screen-quiz" aria-label="質問カード">
+    <div class="appbar"><span class="logo">AIマッチ<span class="h">♥</span></span><span class="pill" id="likecount" aria-label="わかる！の数">♥ 0</span></div>
+    <div class="deck" id="deck"></div>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+    <div class="btnrow">
+      <button class="rbtn undo" id="b-undo" type="button" aria-label="1枚戻る" disabled>↩</button>
+      <button class="rbtn nope" id="b-nope" type="button" aria-label="ちがうかも">✕<span class="cap" aria-hidden="true">ちがうかも</span></button>
+      <button class="rbtn like" id="b-like" type="button" aria-label="わかる！">♥<span class="cap" aria-hidden="true">わかる！</span></button>
+      <span class="rbtn spacer" aria-hidden="true"></span>
+    </div>
+    <p class="kbd">キーボードの ← → でも回答できます（Backspaceで1枚戻る）</p>
+  </section>
+
+  <!-- ======== MATCH ======== -->
+  <section class="screen" id="screen-match" aria-live="polite"></section>
+
+  <!-- ======== RESULT ======== -->
+  <section class="screen" id="screen-result"></section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   データ（料金は公開前に公式サイトで裏取り → checkedAt に日付を入れる）
+   ===================================================================== */
+var SUBSIDY = 5000;
+
+var SERVICES = [
+  {
+    id: "chatgpt", name: "ChatGPT", short: "ChatGPT",
+    persona: "なんでも屋のムードメーカー",
+    quote: "とりあえず聞いて。だいたい何でもできるから",
+    tags: ["#定番", "#データ分析", "#音声会話"],
+    strength: "表データの分析、声での相談、画像づくりまで守備範囲が広いのが強み。使っている人が多いので、使い方の情報も見つけやすいタイプです。",
+    color: ["#3cc19c", "#10a37f", "#0b7a5f"],
+    plan: "ChatGPT Plus", priceJpy: 3300, isEstimate: true, checkedAt: "",
+    priceNote: "$20＋税の円換算（為替で変動）",
+    officialUrl: "https://chatgpt.com/pricing",
+    prompt: "Excelでよく使う関数トップ5を、使い道の例つきで教えて"
+  },
+  {
+    id: "gemini", name: "Gemini", short: "Gemini",
+    persona: "Google育ちの情報通",
+    quote: "GmailもドライブもYouTubeも、もう顔なじみだよ",
+    tags: ["#Google連携", "#リサーチ", "#画像も得意"],
+    strength: "Gmail・ドライブ・カレンダーなどGoogleサービスとの連携と、Web調査のたたき台づくりが得意。画像づくりにも強いタイプです。",
+    color: ["#7aa9ff", "#4b8bf5", "#2f64c9"],
+    plan: "Google AI Pro", priceJpy: 2900, isEstimate: false, checkedAt: "",
+    priceNote: "円建て・税込",
+    officialUrl: "https://gemini.google/subscriptions/",
+    prompt: "生成AIの最近の動向を、出典つきで3つにまとめて"
+  },
+  {
+    id: "claude", name: "Claude", short: "Claude",
+    persona: "聞き上手な文系エンジニア",
+    quote: "長い話、最後までちゃんと読むよ",
+    tags: ["#文章力", "#長文読解", "#コーディング"],
+    strength: "文章の推敲、長い資料の読み込み、コードの読み解きが得意。落ち着いた対話で、考えを整理しながら進められるタイプです。",
+    color: ["#e8916f", "#d97757", "#b65a3d"],
+    plan: "Claude Pro", priceJpy: 3300, isEstimate: true, checkedAt: "",
+    priceNote: "$20＋税の円換算（為替で変動）",
+    officialUrl: "https://claude.com/pricing",
+    prompt: "「伝わる文章」を書くコツを、悪い例と良い例のセットで5つ教えて"
+  }
+];
+
+/* 配点 s: [ChatGPT, Gemini, Claude] — 右スワイプのみ加点。
+   配点を変えたら全1024通りを総当たりして、単独マッチ率の差が±3pt以内か確認すること（spec-v2.md §3） */
+var QUESTIONS = [
+  { name: "文面の仕上げ", say: "書いた文章を、読み手に合わせた自然な日本語に整えたい", tags: ["#文章", "#言い回し", "#敬語"], ex: "自己紹介文・お礼状・ブログの言い回し", art: "✉️", sub: "✨", tint: "#ffe6d8", bg: "linear-gradient(150deg,#ffd9c7,#ff9f8a)", s: [0, 0, 3] },
+  { name: "Google派", say: "スマホも私生活もGoogle中心。Gmailやドライブ、カレンダーとAIをつなげたい", tags: ["#Gmail", "#ドライブ", "#カレンダー"], ex: "私用メールの整理、ファイル探し、予定の確認", art: "📨", sub: "📄", tint: "#dde8ff", bg: "linear-gradient(150deg,#d8e6ff,#9db8f0)", s: [0, 4, 0] },
+  { name: "画像のたたき台", say: "イラストやバナーを、文章で指示して作ってみたい", tags: ["#イラスト", "#バナー", "#イメージ"], ex: "趣味のイベント告知、ブログのアイキャッチ", art: "🎨", sub: "🖼️", tint: "#f6e0f3", bg: "linear-gradient(150deg,#f6d6f2,#c9a0e6)", s: [2, 3, 0] },
+  { name: "長い資料の読解", say: "長いPDFを読ませて、要点と「どこに書いてあるか」まで確かめたい", tags: ["#PDF", "#要約", "#根拠"], ex: "公開されている白書・論文・取扱説明書", art: "📚", sub: "🔖", tint: "#f3ead9", bg: "linear-gradient(150deg,#f6ecd8,#dcc39a)", s: [1, 2, 3] },
+  { name: "アイデアの壁打ち", say: "まとまっていないアイデアを、対話しながら形にしたい", tags: ["#アイデア", "#壁打ち", "#構成"], ex: "勉強計画・旅行の計画・ブログの構成", art: "💡", sub: "💬", tint: "#fff3c4", bg: "linear-gradient(150deg,#fff3c4,#ffd36e)", s: [2, 0, 3] },
+  { name: "調べものの入口", say: "Webの情報を出典つきで見比べて、調査のたたき台がほしい", tags: ["#リサーチ", "#出典", "#比較"], ex: "業界ニュースや技術トレンドの下調べ", art: "🔍", sub: "🌐", tint: "#d8f1ee", bg: "linear-gradient(150deg,#d4f1ee,#8fd0c8)", s: [1, 3, 1] },
+  { name: "コードの読み解き", say: "コードの意図を説明してもらい、直し方と理由を教わりたい", tags: ["#コード", "#プログラミング", "#学習"], ex: "学習中のコード、公開されているサンプル", art: "💻", sub: "🧩", tint: "#e3e6ec", bg: "linear-gradient(150deg,#dfe3ea,#a5afc0)", s: [1, 0, 3] },
+  { name: "表データの分析", say: "CSVや表データから、傾向やグラフのたたき台を作りたい", tags: ["#CSV", "#グラフ", "#集計"], ex: "家計簿、公開されている統計データ", art: "📊", sub: "📈", tint: "#e2f3da", bg: "linear-gradient(150deg,#dff3d6,#a6d68f)", s: [3, 1, 2] },
+  { name: "話して整理", say: "キーボードより、声で話しながら考えを整理したい", tags: ["#音声", "#移動中", "#メモ"], ex: "移動中に勉強内容やアイデアを整理", art: "🎙️", sub: "🗒️", tint: "#e8e3ff", bg: "linear-gradient(150deg,#e6e0ff,#b3a6ee)", s: [3, 1, 0] },
+  { name: "定番がいい", say: "迷ったら、いちばん使われている定番から始めたい", tags: ["#王道", "#情報が多い", "#周りに聞ける"], ex: "使い方を調べやすい・周りに聞ける", art: "⭐", sub: "👍", tint: "#fff0cf", bg: "linear-gradient(150deg,#fff0cf,#f5c26b)", s: [3, 1, 0] }
+];
+
+var SUBSIDY_RULES = [
+  "<b>月払いのみ</b>対象（年払いは対象外）",
+  "税込。ドル建てはカード明細の円換算額",
+  "アプリからの契約もOK。複数契約は<b>合計5,000円まで</b>",
+  "<b>毎月、請求書を提出</b>"
+];
+
+/* =====================================================================
+   状態
+   ===================================================================== */
+var answers = [];   /* true = わかる！, false = ちがうかも */
+var current = 0;
+var busy = false;
+var lastMatch = null;
+
+/* =====================================================================
+   ヘルパー
+   ===================================================================== */
+function $(id) { return document.getElementById(id); }
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+var toastTimer = null;
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+}
+function showScreen(name) {
+  ["start", "quiz", "match", "result"].forEach(function (n) { $("screen-" + n).classList.toggle("active", n === name); });
+  window.scrollTo(0, 0);
+}
+function copyText(text, okMsg) {
+  function done() { toast(okMsg); }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { toast("コピーできませんでした。長押しでコピーしてください"); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+}
+
+/* =====================================================================
+   採点（毎回、回答履歴から再集計）
+   ===================================================================== */
+function scoreAnswers(ans) {
+  var totals = [0, 0, 0], likes = 0, maxPossible = 0;
+  ans.forEach(function (a, i) {
+    if (!a) return;
+    likes++;
+    maxPossible += Math.max.apply(null, QUESTIONS[i].s);
+    for (var k = 0; k < 3; k++) totals[k] += QUESTIONS[i].s[k];
+  });
+  return { totals: totals, likes: likes, maxPossible: maxPossible };
+}
+/* 単独 / ダブル（1位2位が同点） / トリプル（3者同点） / 探索中（右1枚以下） */
+function getMatch(sc) {
+  var order = [0, 1, 2].sort(function (a, b) { return sc.totals[b] - sc.totals[a] || a - b; });
+  if (sc.likes <= 1) return { kind: "explore", ids: [], order: order };
+  var t = sc.totals;
+  if (t[order[0]] === t[order[2]]) return { kind: "triple", ids: order.slice(), order: order };
+  if (t[order[0]] === t[order[1]]) return { kind: "double", ids: order.slice(0, 2), order: order };
+  return { kind: "single", ids: [order[0]], order: order };
+}
+/* 相性% = 60 + 39 × そのAIの点 / 右にしたカードの最高配点の合計 */
+function compatPercent(sc, i) {
+  if (!sc.maxPossible) return 60;
+  return Math.round(60 + 39 * sc.totals[i] / sc.maxPossible);
+}
+/* 右にしたカードのうち、そのAIの得意分野（配点2以上）の枚数 */
+function strongCount(i) {
+  var n = 0;
+  answers.forEach(function (a, q) { if (a && QUESTIONS[q].s[i] >= 2) n++; });
+  return n;
+}
+function decisiveReasons(i, max) {
+  var list = [];
+  answers.forEach(function (a, q) { if (a && QUESTIONS[q].s[i] > 0) list.push({ q: QUESTIONS[q], pts: QUESTIONS[q].s[i] }); });
+  list.sort(function (x, y) { return y.pts - x.pts; });
+  return list.slice(0, max);
+}
+function estimateCost(svc) {
+  return {
+    price: svc.priceJpy,
+    selfPay: Math.max(0, svc.priceJpy - SUBSIDY),
+    pct: Math.min(100, Math.round(svc.priceJpy / SUBSIDY * 100))
+  };
+}
+
+/* =====================================================================
+   スタート画面
+   ===================================================================== */
+function dotHTML(s) {
+  return '<span class="dot" style="background:' + s.color[1] + '" aria-hidden="true">' + esc(s.short) + "</span>";
+}
+$("cands").innerHTML = SERVICES.map(function (s) {
+  return '<div class="cand">' + dotHTML(s) +
+    '<div><div class="nm">' + esc(s.name) + '</div><div class="ps">' + esc(s.persona) + '</div>' +
+    '<div class="qt">「' + esc(s.quote) + '」</div></div></div>';
+}).join("");
+
+/* =====================================================================
+   質問カード（A案：プロフィール型）
+   ===================================================================== */
+function cardHTML(i, behind) {
+  var q = QUESTIONS[i], segs = "";
+  for (var k = 0; k < QUESTIONS.length; k++) segs += '<i class="' + (k <= i ? "on" : "") + '"></i>';
+  return '<div class="pcard' + (behind ? " behind" : "") + '"' + (behind ? ' aria-hidden="true"' : "") + ">" +
+    '<div class="stamp like" aria-hidden="true">わかる！</div><div class="stamp nope" aria-hidden="true">ちがうかも</div>' +
+    '<div class="photo" style="background:' + q.bg + '">' +
+      '<div class="segs" aria-hidden="true">' + segs + "</div>" +
+      '<div class="art" aria-hidden="true">' + q.art + "<small>" + q.sub + "</small></div>" +
+      '<div class="shade"></div>' +
+      '<div class="ttl"><div class="q">Q' + (i + 1) + " / " + QUESTIONS.length + '</div><div class="t">' + esc(q.name) + "</div></div>" +
+    "</div>" +
+    '<div class="bio"><p class="say">' + esc(q.say) + "</p>" +
+      '<div class="tags">' + q.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" +
+      '<div class="ex"><b>たとえば</b>' + esc(q.ex) + "</div></div>" +
+  "</div>";
+}
+function renderDeck(animate) {
+  var deck = $("deck"), html = "";
+  if (current + 1 < QUESTIONS.length) html += cardHTML(current + 1, true);
+  if (current < QUESTIONS.length) html += cardHTML(current, false);
+  deck.innerHTML = html;
+  var top = deck.querySelector(".pcard:not(.behind)");
+  if (top) {
+    if (animate && !reduceMotion) top.classList.add("enter");
+    attachDrag(top);
+    var q = QUESTIONS[current];
+    $("live").textContent = "質問" + (current + 1) + "／" + QUESTIONS.length + "。" + q.name + "。" + q.say;
+  }
+  $("likecount").textContent = "♥ " + scoreAnswers(answers).likes;
+  $("b-undo").disabled = answers.length === 0;
+}
+function attachDrag(card) {
+  var x0 = 0, dx = 0, dragging = false;
+  var like = card.querySelector(".stamp.like"), nope = card.querySelector(".stamp.nope");
+  card.addEventListener("pointerdown", function (e) {
+    if (busy) return;
+    dragging = true; x0 = e.clientX; dx = 0;
+    card.classList.remove("snap");
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  card.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    dx = e.clientX - x0;
+    card.style.transform = "translateX(" + dx + "px) rotate(" + dx / 16 + "deg)";
+    like.style.opacity = dx > 10 ? Math.min(1, dx / 80) : 0;
+    nope.style.opacity = dx < -10 ? Math.min(1, -dx / 80) : 0;
+  });
+  function end() {
+    if (!dragging) return;
+    dragging = false;
+    if (dx > 80) answer(true);
+    else if (dx < -80) answer(false);
+    else { card.classList.add("snap"); card.style.transform = ""; like.style.opacity = 0; nope.style.opacity = 0; }
+  }
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+}
+function answer(yes) {
+  if (busy || current >= QUESTIONS.length) return;
+  busy = true;
+  var top = $("deck").querySelector(".pcard:not(.behind)");
+  if (top) {
+    top.querySelector(yes ? ".stamp.like" : ".stamp.nope").style.opacity = 1;
+    top.classList.add(yes ? "fly-right" : "fly-left");
+  }
+  setTimeout(function () {
+    answers[current] = yes;
+    current++;
+    busy = false;
+    if (current >= QUESTIONS.length) finish();
+    else renderDeck(false);
+  }, reduceMotion ? 0 : 260);
+}
+function undo() {
+  if (busy || answers.length === 0) return;
+  current = answers.length - 1;
+  answers.length = current;
+  showScreen("quiz");
+  renderDeck(true);
+}
+function startQuiz() {
+  answers = []; current = 0; busy = false; lastMatch = null;
+  showScreen("quiz");
+  renderDeck(true);
+}
+
+/* =====================================================================
+   マッチ演出
+   ===================================================================== */
+function finish() {
+  var sc = scoreAnswers(answers);
+  lastMatch = getMatch(sc);
+  if (lastMatch.kind === "explore") { renderResult(); return; }
+  renderMatch(sc, lastMatch);
+  showScreen("match");
+  fireConfetti();
+}
+function renderMatch(sc, m) {
+  var ids = m.ids;
+  var heads = { single: "マッチしました！", double: "ダブルマッチ！", triple: "トリプルマッチ！" };
+  var ais = ids.map(function (i) {
+    var s = SERVICES[i];
+    return '<div class="bubble" style="background:' + s.color[1] + '">' + esc(s.name) + "</div>";
+  }).join("");
+  var who, compat, why;
+  if (m.kind === "single") {
+    var i0 = ids[0], s0 = SERVICES[i0];
+    who = "あなた × " + esc(s0.persona);
+    compat = '相性<b>' + compatPercent(sc, i0) + "%</b>";
+    why = "右にした" + sc.likes + "枚のうち" + strongCount(i0) + "枚が<br>" + esc(s0.name) + " の得意分野でした";
+  } else if (m.kind === "double") {
+    who = "相性が同点の2つが見つかりました";
+    compat = '相性<b>' + compatPercent(sc, ids[0]) + "%</b>";
+    why = esc(SERVICES[ids[0]].name) + " と " + esc(SERVICES[ids[1]].name) + "、甲乙つけがたい！<br>無料版で両方さわって選ぶのがおすすめ";
+  } else {
+    who = "全部ほしい欲張りタイプ";
+    compat = '相性<b>' + compatPercent(sc, ids[0]) + "%</b>";
+    why = "3つとも同点でした。<br>補助は毎月リセットなので、月替わりで試すのもアリ";
+  }
+  $("screen-match").innerHTML =
+    '<div class="match">' +
+      '<div class="hi">IT\'S A MATCH</div>' +
+      "<h2>" + heads[m.kind] + "</h2>" +
+      '<div class="pair' + (ids.length > 1 ? " multi" : "") + '" aria-hidden="true">' +
+        '<div class="bubble you"><span class="em">🙋</span><span class="lb">あなた</span></div>' +
+        '<div class="heart">♥</div>' +
+        '<div class="ais">' + ais + "</div>" +
+      "</div>" +
+      '<div class="who">' + who + "</div>" +
+      '<div class="compat">' + compat + "</div>" +
+      '<div class="why">' + why + "</div>" +
+      '<div class="acts">' +
+        '<button class="p" type="button" data-act="profile">プロフィールを見る</button>' +
+        '<button class="g" type="button" data-act="undo">↩ 最後の1枚に戻る</button>' +
+      "</div>" +
+    "</div>";
+  var btn = $("screen-match").querySelector('[data-act="profile"]');
+  setTimeout(function () { btn.focus(); }, 50);
+}
+
+/* =====================================================================
+   結果画面
+   ===================================================================== */
+function priceHTML(s) {
+  var c = estimateCost(s);
+  return '<div class="price">' +
+    '<div class="row"><span>' + esc(s.plan) + "（月払い）</span><b>月 " + (s.isEstimate ? "約" : "") + yen(c.price) + "</b></div>" +
+    '<div class="bar" role="img" aria-label="補助上限5,000円のうち' + c.pct + '%"><i style="width:' + c.pct + "%;background:" + s.color[1] + '"></i></div>' +
+    '<div class="cap"><span>' + esc(s.priceNote) + "</span><span>補助上限 " + yen(SUBSIDY) + "</span></div>" +
+    '<div class="self">' + (c.selfPay === 0 ? "補助の範囲内 ─ 自己負担の目安 0円" : "補助を超える分 ─ 自己負担の目安 " + yen(c.selfPay)) + "</div>" +
+    '<div class="chk">料金確認日：' + (s.checkedAt ? esc(s.checkedAt) : "<b>要確認</b>") + "</div>" +
+  "</div>";
+}
+function profileHTML(sc, i, reasonMax, label) {
+  var s = SERVICES[i];
+  var reasons = decisiveReasons(i, reasonMax);
+  var reasonHTML = reasons.length
+    ? '<p class="sec">マッチの決め手（あなたが「わかる！」したカード）</p>' +
+      '<p class="basis">右にした' + sc.likes + "枚のうち" + strongCount(i) + "枚が " + esc(s.name) + " の得意分野</p>" +
+      reasons.map(function (r) {
+        return '<div class="reason"><span class="mini" style="background:' + r.q.tint + '" aria-hidden="true">' + r.q.art + "</span>" + esc(r.q.name) + '<span class="pt">+' + r.pts + "</span></div>";
+      }).join("")
+    : "";
+  return '<article class="prof" aria-label="' + esc(s.name) + 'のプロフィール">' +
+    '<div class="prof-hero" style="background:linear-gradient(160deg,' + s.color[0] + "," + s.color[1] + " 60%," + s.color[2] + ')">' +
+      '<span class="matched">♥ ' + esc(label) + "</span>" +
+      '<div class="pct"><b>' + compatPercent(sc, i) + "%</b><span>相性</span></div>" +
+      '<div class="nm">' + esc(s.name) + '</div><div class="ps">' + esc(s.persona) + "</div>" +
+    "</div>" +
+    '<div class="prof-body">' +
+      '<p class="quote">「' + esc(s.quote) + "」</p>" +
+      '<div class="ptags">' + s.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" +
+      '<p class="sec">こんなことが得意</p><p class="strength">' + esc(s.strength) + "</p>" +
+      reasonHTML +
+      '<p class="sec">料金と会社補助</p>' + priceHTML(s) +
+      '<p class="sec">最初のお試しプロンプト</p>' +
+      '<p class="prompt">' + esc(s.prompt) + "</p>" +
+      '<button class="copy" type="button" data-copy="' + i + '">このプロンプトをコピー</button>' +
+    "</div>" +
+  "</article>";
+}
+function rulesPanelHTML() {
+  return '<div class="panel">' +
+    '<p class="sec">補助のルール</p>' +
+    '<ul class="rules">' + SUBSIDY_RULES.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul>" +
+    '<p class="tip">💡 補助は毎月リセット。合わなければ来月乗り換えもアリ（2つ同時は合計5,000円を超えがち）</p>' +
+    '<p class="sec">契約したら、最初の5分でやること</p>' +
+    '<div class="todo">' +
+      '<label><input type="checkbox" /><span><b>会社の情報・現場の情報・個人情報は入れない</b></span></label>' +
+      '<label><input type="checkbox" /><span>会話を学習に使わせない設定を確認する</span></label>' +
+      '<label><input type="checkbox" /><span>2段階認証をオンにする</span></label>' +
+    "</div>" +
+  "</div>";
+}
+function officialBtnHTML(i, main) {
+  var s = SERVICES[i];
+  return '<a class="' + (main ? "btn-main" : "btn-ghost") + '" href="' + esc(s.officialUrl) + '" target="_blank" rel="noopener noreferrer">' +
+    esc(s.name) + " の公式サイトで月払いプランを見る ↗</a>";
+}
+function fineHTML() {
+  return '<div class="fine"><ul>' +
+    "<li>この診断は目安です。無料版で試してから契約するのがおすすめです。</li>" +
+    "<li>料金は目安です。ドル建てのプランは為替で毎月変わります。契約前に公式サイトで確認してください。</li>" +
+    "<li>アプリから契約する場合、Webと価格が違うことがあります。合計5,000円以内か確認してください。</li>" +
+    "<li>回答はこの端末の外に送信・保存されません。</li>" +
+  "</ul></div>";
+}
+function renderResult() {
+  var sc = scoreAnswers(answers), m = lastMatch || getMatch(sc), html = "";
+  if (m.kind === "explore") {
+    html += '<div class="rhead"><div class="burst">結果</div><h2>まだ探索中みたいです</h2>' +
+      "<p>「わかる！」が少なかったので、無理に1つに決めませんでした。<br>まずは無料版で、気になるものから試してみましょう。</p></div>" +
+      '<p class="sec" style="margin-top:22px">お試しタスク（無料版でそのまま使えます）</p>' +
+      SERVICES.map(function (s, i) {
+        return '<div class="try"><div class="hd">' + dotHTML(s) + "<b>" + esc(s.name) + "｜" + esc(s.persona) + "</b></div>" +
+          '<p class="prompt">' + esc(s.prompt) + "</p>" +
+          '<button class="copy" type="button" data-copy="' + i + '">このプロンプトをコピー</button>' +
+          officialBtnHTML(i, false) + "</div>";
+      }).join("") +
+      rulesPanelHTML() +
+      '<div class="actions"><button class="btn-main" type="button" data-act="retry">もう一度診断する</button></div>';
+  } else {
+    var heads = {
+      single: ["♥ マッチしました ♥", "あなたが求めている<br>AIはこちら", ""],
+      double: ["♥ ダブルマッチ ♥", "相性ぴったりが<br>2つ見つかりました", "無料版で両方さわって、しっくりくる方を選ぶのがおすすめです。"],
+      triple: ["♥ トリプルマッチ ♥", "全部ほしい<br>欲張りタイプ", "3つとも同点でした。補助は毎月リセットなので、月替わりで1つずつ試すのもアリです。"]
+    }[m.kind];
+    var reasonMax = m.kind === "single" ? 3 : 2;
+    html += '<div class="rhead"><div class="burst">' + heads[0] + "</div><h2>" + heads[1] + "</h2>" + (heads[2] ? "<p>" + heads[2] + "</p>" : "") + "</div>";
+    m.ids.forEach(function (i) { html += profileHTML(sc, i, reasonMax, m.kind === "single" ? "マッチしたAI" : "同点マッチ"); });
+    if (m.kind === "single") {
+      var r = m.order[1], rs = SERVICES[r], top = decisiveReasons(r, 1)[0];
+      html += '<div class="compare" id="compare"><p class="sec">2位はこちら</p>' +
+        '<div class="cmp">' + dotHTML(rs) +
+          '<div class="info"><b>' + esc(rs.name) + "</b>｜" + esc(rs.persona) + "<br>" +
+          (top ? "決め手：" + esc(top.q.name) + " ／ " : "") + "月 " + (rs.isEstimate ? "約" : "") + yen(rs.priceJpy) + "</div>" +
+          '<div class="pc">' + compatPercent(sc, r) + "%<span>相性</span></div>" +
+        "</div>" + officialBtnHTML(r, false).replace('class="btn-ghost"', 'class="btn-ghost" style="margin-top:8px"') + "</div>";
+    }
+    html += rulesPanelHTML();
+    html += '<div class="actions">' + m.ids.map(function (i) { return officialBtnHTML(i, true); }).join("");
+    if (m.kind === "single") html += '<button class="btn-ghost" type="button" data-act="compare" aria-controls="compare" aria-expanded="false">2位の ' + esc(SERVICES[m.order[1]].name) + " と比べる</button>";
+    html += '<button class="btn-ghost" type="button" data-act="share">結果をコピーしてチャットに貼る</button>' +
+      '<button class="btn-ghost" type="button" data-act="retry">もう一度診断する</button></div>';
+  }
+  html += fineHTML();
+  $("screen-result").innerHTML = html;
+  showScreen("result");
+}
+function shareText() {
+  var sc = scoreAnswers(answers), m = lastMatch;
+  var names = m.ids.map(function (i) { return SERVICES[i].name + "（相性" + compatPercent(sc, i) + "%）"; }).join("・");
+  var label = { single: "マッチしたAI", double: "ダブルマッチ", triple: "トリプルマッチ" }[m.kind];
+  var reasons = decisiveReasons(m.ids[0], 3).map(function (r) { return r.q.name; }).join("／");
+  return "【AIマッチ診断】" + label + "：" + names + (reasons ? "\n決め手：" + reasons : "") + "\n#AIマッチ診断";
+}
+
+/* =====================================================================
+   紙吹雪（1回・約1.9秒、reduced-motion時は出さない）
+   ===================================================================== */
+function fireConfetti() {
+  if (reduceMotion) return;
+  var cv = $("confetti"), ctx = cv.getContext("2d");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  var colors = ["#ffffff", "#ffd36e", "#ffe3e8", "#10a37f", "#4b8bf5", "#d97757"], parts = [];
+  for (var i = 0; i < 90; i++) {
+    parts.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .35, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+      vy: 2.2 + Math.random() * 2.6, vx: -1 + Math.random() * 2, rot: Math.random() * Math.PI, vr: -.12 + Math.random() * .24, c: colors[i % colors.length] });
+  }
+  var start = null;
+  function frame(ts) {
+    if (!start) start = ts;
+    var el = ts - start;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c; ctx.globalAlpha = el > 1300 ? Math.max(0, 1 - (el - 1300) / 500) : 1;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (el < 1900) requestAnimationFrame(frame); else ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   イベント
+   ===================================================================== */
+$("start-btn").addEventListener("click", startQuiz);
+$("b-like").addEventListener("click", function () { answer(true); });
+$("b-nope").addEventListener("click", function () { answer(false); });
+$("b-undo").addEventListener("click", undo);
+document.addEventListener("keydown", function (e) {
+  if (!$("screen-quiz").classList.contains("active")) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); answer(true); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); answer(false); }
+  else if (e.key === "Backspace") { e.preventDefault(); undo(); }
+});
+document.addEventListener("click", function (e) {
+  var el = e.target.closest("[data-act],[data-copy]");
+  if (!el) return;
+  if (el.hasAttribute("data-copy")) { copyText(SERVICES[Number(el.getAttribute("data-copy"))].prompt, "お試しプロンプトをコピーしました"); return; }
+  var act = el.getAttribute("data-act");
+  if (act === "profile") renderResult();
+  else if (act === "undo") undo();
+  else if (act === "retry") startQuiz();
+  else if (act === "share") copyText(shareText(), "結果をコピーしました");
+  else if (act === "compare") {
+    var box = $("compare"), open = box.classList.toggle("show");
+    el.setAttribute("aria-expanded", String(open));
+    if (open) box.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+  }
+});
+</script>
+</body>
+</html>

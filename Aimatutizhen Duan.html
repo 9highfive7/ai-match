@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>AIマッチ診断</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fff5f2;
+        --bg-soft: #ffe9e4;
+        --card: #ffffff;
+        --ink: #3d2c29;
+        --ink-soft: #8a6f68;
+        --line: #f3d9d2;
+        --coral: #ff6b81;
+        --coral-deep: #f04e68;
+        --coral-soft: #ffe3e8;
+        --teal: #10a37f;
+        --blue: #4b8bf5;
+        --clay: #d97757;
+        --gold: #f5b942;
+        --shadow: 0 18px 40px rgba(214, 110, 100, 0.18);
+        --shadow-sm: 0 6px 18px rgba(214, 110, 100, 0.14);
+        --radius: 26px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #241a1c;
+          --bg-soft: #322225;
+          --card: #33262a;
+          --ink: #f7e9e6;
+          --ink-soft: #c4a49c;
+          --line: #4c363c;
+          --coral: #ff8296;
+          --coral-deep: #ff6b81;
+          --coral-soft: #4a2b33;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+          --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        background:
+          radial-gradient(circle at 12% 8%, var(--bg-soft) 0, transparent 42%),
+          radial-gradient(circle at 88% 90%, var(--bg-soft) 0, transparent 45%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100dvh;
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      .wrap {
+        max-width: 430px;
+        margin: 0 auto;
+        padding: 20px 18px 40px;
+      }
+      .screen { display: none; }
+      .screen.active { display: block; animation: fadeIn 0.35s ease; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+      /* ---------- start screen ---------- */
+      .hero { text-align: center; padding: 18px 4px 6px; }
+      .hero-badge {
+        display: inline-block;
+        background: var(--coral-soft);
+        color: var(--coral-deep);
+        font-weight: 800;
+        font-size: 13px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        letter-spacing: 0.04em;
+      }
+      .hero h1 {
+        font-size: 40px;
+        font-weight: 800;
+        margin: 14px 0 6px;
+        letter-spacing: 0.02em;
+      }
+      .hero h1 .heart { color: var(--coral); }
+      .hero p.lead {
+        margin: 0 auto;
+        max-width: 320px;
+        font-size: 15px;
+        line-height: 1.75;
+        color: var(--ink-soft);
+        font-weight: 500;
+      }
+      .subsidy-note {
+        margin: 18px auto 0;
+        background: var(--card);
+        border: 2px dashed var(--line);
+        border-radius: 16px;
+        padding: 12px 16px;
+        font-size: 13.5px;
+        line-height: 1.7;
+        font-weight: 500;
+        max-width: 340px;
+      }
+      .subsidy-note strong { color: var(--coral-deep); }
+      .candidates { margin-top: 26px; }
+      .candidates h2 {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        text-align: center;
+        margin: 0 0 12px;
+        letter-spacing: 0.08em;
+      }
+      .cand-row { display: flex; flex-direction: column; gap: 10px; }
+      .cand {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--card);
+        border-radius: 18px;
+        padding: 12px 14px;
+        box-shadow: var(--shadow-sm);
+        text-align: left;
+      }
+      .avatar {
+        flex: 0 0 auto;
+        width: 52px; height: 52px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff;
+      }
+      .avatar svg { width: 28px; height: 28px; }
+      .avatar.chatgpt { background: var(--teal); }
+      .avatar.gemini { background: var(--blue); }
+      .avatar.claude { background: var(--clay); }
+      .cand .who { min-width: 0; }
+      .cand .name { font-weight: 800; font-size: 16px; }
+      .cand .persona { font-size: 12.5px; color: var(--ink-soft); font-weight: 700; }
+      .cand .quote { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.5; }
+      .start-btn {
+        display: block;
+        width: 100%;
+        margin-top: 26px;
+        min-height: 58px;
+        border: none;
+        border-radius: 999px;
+        background: var(--coral);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 800;
+        box-shadow: 0 12px 24px rgba(240, 78, 104, 0.35);
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+      .start-btn:active { transform: scale(0.97); background: var(--coral-deep); }
+      .start-meta { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 12px; font-weight: 500; }
+
+      /* ---------- quiz screen ---------- */
+      .quiz-top {
+        display: flex; align-items: center; gap: 12px;
+        padding: 6px 2px 0;
+      }
+      .undo-btn {
+        flex: 0 0 auto;
+        min-width: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        background: var(--card);
+        color: var(--ink-soft);
+        font-size: 18px;
+        display: flex; align-items: center; justify-content: center;
+        transition: opacity 0.2s;
+      }
+      .undo-btn:disabled { opacity: 0.35; cursor: default; }
+      .progress-area { flex: 1 1 auto; }
+      .progress-label {
+        display: flex; justify-content: space-between;
+        font-size: 13px; font-weight: 800; color: var(--ink-soft);
+        margin-bottom: 6px;
+      }
+      .progress-label .qnum { color: var(--coral-deep); }
+      .progress-track {
+        height: 10px; border-radius: 999px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--coral);
+        border-radius: 999px;
+        transition: width 0.35s ease;
+      }
+      .like-count {
+        flex: 0 0 auto;
+        font-size: 13px; font-weight: 800; color: var(--coral-deep);
+        background: var(--coral-soft);
+        border-radius: 999px;
+        padding: 8px 12px;
+        min-height: 36px;
+        display: flex; align-items: center;
+      }
+      .deck {
+        position: relative;
+        height: 430px;
+        margin-top: 22px;
+      }
+      .qcard {
+        position: absolute; inset: 0;
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 26px 24px;
+        display: flex; flex-direction: column;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        will-change: transform;
+      }
+      .qcard.behind {
+        transform: scale(0.95) translateY(14px);
+        box-shadow: var(--shadow-sm);
+        pointer-events: none;
+      }
+      .qcard-inner { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+      .qcard.behind .qcard-inner { opacity: 0.55; }
+      .qcard.fly-left { transition: transform 0.28s ease-in, opacity 0.28s ease-in; transform: translateX(-130%) rotate(-14deg) !important; opacity: 0; }
+      .qcard.fly-right { transition: transform 0.28s ease-in, opacity 0.28s ease-in; transform: translateX(130%) rotate(14deg) !important; opacity: 0; }
+      .qcard.snap { transition: transform 0.25s ease; }
+      .qcard.enter { animation: cardIn 0.3s ease; }
+      @keyframes cardIn { from { opacity: 0; transform: scale(0.96) translateY(10px); } to { opacity: 1; transform: none; } }
+      .stamp {
+        position: absolute;
+        top: 22px;
+        font-weight: 800;
+        font-size: 19px;
+        padding: 6px 14px;
+        border-radius: 10px;
+        border: 3px solid currentColor;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .stamp.like { right: 20px; color: var(--coral-deep); transform: rotate(10deg); background: var(--coral-soft); }
+      .stamp.nope { left: 20px; color: #7d8a99; transform: rotate(-10deg); background: rgba(125, 138, 153, 0.12); }
+      .qcard-top {
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .qchip {
+        background: var(--coral-soft);
+        color: var(--coral-deep);
+        font-weight: 800; font-size: 13px;
+        padding: 6px 12px; border-radius: 999px;
+      }
+      .qtag { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+      .qtext {
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.55;
+        margin: 30px 0 0;
+      }
+      .qexample {
+        margin-top: auto;
+        background: var(--bg);
+        border-radius: 14px;
+        padding: 13px 15px;
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--ink-soft);
+        font-weight: 500;
+      }
+      .qexample .ex-label {
+        display: block;
+        font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+        color: var(--coral-deep);
+        margin-bottom: 3px;
+      }
+      .qhint {
+        text-align: center;
+        font-size: 12.5px; color: var(--ink-soft); font-weight: 500;
+        margin-top: 14px;
+      }
+      .answer-btns {
+        display: flex; justify-content: center; align-items: center; gap: 34px;
+        margin-top: 16px;
+      }
+      .ans-btn {
+        border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        border: none;
+        transition: transform 0.12s ease;
+      }
+      .ans-btn:active { transform: scale(0.9); }
+      .ans-btn .glyph { line-height: 1; }
+      .ans-btn .cap { font-size: 11.5px; font-weight: 800; margin-top: 3px; }
+      .ans-nope {
+        width: 68px; height: 68px;
+        background: var(--card);
+        color: #7d8a99;
+        box-shadow: var(--shadow-sm);
+        border: 2px solid var(--line);
+      }
+      .ans-nope .glyph { font-size: 26px; }
+      .ans-like {
+        width: 84px; height: 84px;
+        background: var(--coral);
+        color: #fff;
+        box-shadow: 0 12px 26px rgba(240, 78, 104, 0.4);
+      }
+      .ans-like .glyph { font-size: 36px; }
+      .kbd-hint { text-align: center; font-size: 12px; color: var(--ink-soft); margin-top: 14px; font-weight: 500; }
+      @media (hover: none) { .kbd-hint { display: none; } }
+
+      /* ---------- result screen ---------- */
+      .match-head { text-align: center; padding-top: 10px; }
+      .match-head .burst {
+        font-size: 15px; font-weight: 800; color: var(--coral-deep);
+        letter-spacing: 0.06em;
+      }
+      .match-head h2 {
+        font-size: 27px; font-weight: 800; line-height: 1.45;
+        margin: 8px 0 4px;
+      }
+      .match-head p { margin: 0; font-size: 14px; color: var(--ink-soft); font-weight: 500; line-height: 1.7; }
+      .result-card {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 24px 22px;
+        margin-top: 20px;
+        position: relative;
+        overflow: hidden;
+      }
+      .result-card::before {
+        content: "";
+        position: absolute; top: 0; left: 0; right: 0; height: 6px;
+        background: var(--coral);
+      }
+      .rc-head { display: flex; gap: 14px; align-items: center; }
+      .rc-head .avatar { width: 64px; height: 64px; }
+      .rc-head .avatar svg { width: 34px; height: 34px; }
+      .rc-head .who { flex: 1 1 auto; min-width: 0; }
+      .rc-name { font-size: 23px; font-weight: 800; }
+      .rc-persona-line { font-size: 13.5px; color: var(--ink-soft); font-weight: 700; margin: 12px 0 0; }
+      .compat {
+        margin-left: auto; text-align: center; flex: 0 0 auto;
+      }
+      .compat .num { font-size: 30px; font-weight: 800; color: var(--coral-deep); line-height: 1; }
+      .compat .cap { font-size: 11px; font-weight: 800; color: var(--ink-soft); letter-spacing: 0.06em; margin-top: 3px; }
+      .rc-quote {
+        margin: 16px 0 0;
+        font-size: 15px; font-weight: 700; line-height: 1.7;
+        background: var(--bg);
+        border-radius: 14px;
+        padding: 12px 15px;
+      }
+      .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+      .tag {
+        font-size: 12.5px; font-weight: 800;
+        background: var(--coral-soft); color: var(--coral-deep);
+        border-radius: 999px; padding: 6px 11px;
+      }
+      .rc-sec-title {
+        font-size: 13px; font-weight: 800; color: var(--ink-soft);
+        letter-spacing: 0.06em; margin: 20px 0 8px;
+      }
+      .strength { font-size: 14.5px; line-height: 1.7; font-weight: 500; margin: 0; }
+      .reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .reasons li {
+        font-size: 14px; font-weight: 500; line-height: 1.6;
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 10px 13px;
+      }
+      .reasons li .r-heart { color: var(--coral-deep); font-weight: 800; margin-right: 6px; }
+      .price-bar-area { margin-top: 4px; }
+      .price-nums {
+        display: flex; justify-content: space-between; align-items: baseline;
+        font-size: 13px; font-weight: 700; color: var(--ink-soft);
+      }
+      .price-nums .yen { font-size: 19px; font-weight: 800; color: var(--ink); }
+      .price-track {
+        height: 16px; border-radius: 999px;
+        background: var(--line);
+        position: relative;
+        margin-top: 8px;
+      }
+      .price-fill {
+        height: 100%; border-radius: 999px;
+        background: var(--coral);
+      }
+      .price-cap {
+        display: flex; justify-content: space-between;
+        font-size: 12px; color: var(--ink-soft); font-weight: 500;
+        margin-top: 6px;
+      }
+      .self-pay {
+        margin-top: 12px;
+        font-size: 14px; font-weight: 800;
+        background: var(--coral-soft); color: var(--coral-deep);
+        border-radius: 12px; padding: 10px 13px;
+        text-align: center;
+      }
+      .prompt-box {
+        background: var(--bg);
+        border-radius: 14px;
+        padding: 13px 15px;
+        font-size: 14px; line-height: 1.7; font-weight: 500;
+      }
+      .copy-btn {
+        margin-top: 10px;
+        min-height: 44px;
+        width: 100%;
+        border-radius: 12px;
+        border: 2px solid var(--coral);
+        background: transparent;
+        color: var(--coral-deep);
+        font-size: 14.5px; font-weight: 800;
+      }
+      .copy-btn:active { background: var(--coral-soft); }
+      .actions { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+      .btn-primary {
+        min-height: 56px;
+        border: none; border-radius: 999px;
+        background: var(--coral); color: #fff;
+        font-size: 16.5px; font-weight: 800;
+        box-shadow: 0 12px 24px rgba(240, 78, 104, 0.32);
+        width: 100%;
+      }
+      .btn-primary:active { background: var(--coral-deep); }
+      .btn-ghost {
+        min-height: 50px;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 15px; font-weight: 800;
+        width: 100%;
+        text-decoration: none;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .fineprint {
+        margin-top: 22px;
+        font-size: 12px; line-height: 1.8;
+        color: var(--ink-soft); font-weight: 500;
+      }
+      .fineprint li { margin-bottom: 2px; }
+      .fineprint ul { margin: 0; padding-left: 18px; }
+
+      /* exploring state */
+      .try-tasks { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+      .try-task {
+        background: var(--card); border-radius: 18px;
+        box-shadow: var(--shadow-sm);
+        padding: 16px;
+      }
+      .try-task .tt-head { display: flex; align-items: center; gap: 10px; }
+      .try-task .avatar { width: 40px; height: 40px; }
+      .try-task .avatar svg { width: 22px; height: 22px; }
+      .try-task .tt-name { font-weight: 800; font-size: 15px; }
+      .try-task .prompt-box { margin-top: 10px; }
+
+      #confetti-canvas {
+        position: fixed; inset: 0;
+        pointer-events: none;
+        z-index: 50;
+      }
+      .toast {
+        position: fixed;
+        left: 50%; bottom: 28px;
+        transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg);
+        font-size: 14px; font-weight: 700;
+        padding: 12px 20px; border-radius: 999px;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        z-index: 60;
+        max-width: calc(100vw - 40px);
+        text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) {
+        .screen.active, .qcard.enter { animation: none; }
+        .progress-fill, .qcard.snap { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+    <div class="wrap">
+
+      <!-- ======== START ======== -->
+      <section class="screen active" id="screen-start">
+        <div class="hero">
+          <span class="hero-badge">AIモデル・マッチング診断</span>
+          <h1>AIマッチ診断<span class="heart">♥</span></h1>
+          <p class="lead">「わかる！」と思った使い方にスワイプするだけ。あなたにぴったりのAIサービスと、その理由がわかります。</p>
+          <div class="subsidy-note">
+            2027年1月から、AIサービスのサブスク代を<strong>会社が月最大5,000円まで補助</strong>。せっかくなら、自分に合う1つを選びましょう。
+          </div>
+        </div>
+        <div class="candidates">
+          <h2>今日の候補はこの3つ</h2>
+          <div class="cand-row" id="cand-row"></div>
+        </div>
+        <button class="start-btn" id="start-btn" type="button">診断をはじめる ♥</button>
+        <p class="start-meta">全10問・約1分 ／ 右スワイプ＝「わかる！」、左＝「ちがうかも」</p>
+      </section>
+
+      <!-- ======== QUIZ ======== -->
+      <section class="screen" id="screen-quiz">
+        <div class="quiz-top">
+          <button class="undo-btn" id="undo-btn" type="button" aria-label="1つ戻る" disabled>↩</button>
+          <div class="progress-area">
+            <div class="progress-label">
+              <span class="qnum" id="qnum">Q 1 / 10</span>
+              <span id="qrest">あと10問</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          </div>
+          <div class="like-count" id="like-count">♥ 0</div>
+        </div>
+        <div class="deck" id="deck" aria-live="polite"></div>
+        <p class="qhint">カードは指（マウス）で左右にスワイプでも答えられます</p>
+        <div class="answer-btns">
+          <button class="ans-btn ans-nope" id="btn-nope" type="button" aria-label="ちがうかも">
+            <span class="glyph">✕</span><span class="cap">ちがうかも</span>
+          </button>
+          <button class="ans-btn ans-like" id="btn-like" type="button" aria-label="わかる！">
+            <span class="glyph">♥</span><span class="cap">わかる！</span>
+          </button>
+        </div>
+        <p class="kbd-hint">キーボードの ← → でも回答できます</p>
+      </section>
+
+      <!-- ======== RESULT ======== -->
+      <section class="screen" id="screen-result">
+        <div id="result-body"></div>
+      </section>
+
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+
+      /* ============ data ============ */
+      var SERVICES = [
+        {
+          id: "chatgpt",
+          name: "ChatGPT",
+          plan: "ChatGPT Plus",
+          persona: "なんでも屋のムードメーカー",
+          quote: "とりあえず聞いて。だいたい何でもできるから",
+          tags: ["#オールラウンダー", "#画像生成", "#音声会話"],
+          strength: "画像のたたき台づくり、表データの分析、声での相談まで、守備範囲の広さが強み。まず1つだけ契約するなら外しにくいタイプです。",
+          priceYen: 3100,
+          priceLabel: "$20（約3,100円目安）",
+          url: "https://chatgpt.com/",
+          prompt: "来週の週次会議の議題案を5つ、優先度順に理由つきで提案して"
+        },
+        {
+          id: "gemini",
+          name: "Gemini",
+          plan: "Google AI Pro",
+          persona: "Google育ちの情報通",
+          quote: "君のGmailもドライブも、もう顔なじみだよ",
+          tags: ["#Google連携", "#リサーチ", "#動画も読める"],
+          strength: "GmailやGoogleドキュメントとの連携と、Web調査のたたき台づくりが得意。長い資料や動画の読み込みもこなします。",
+          priceYen: 2900,
+          priceLabel: "約2,900円",
+          url: "https://gemini.google.com/",
+          prompt: "このドキュメントの要点を3行でまとめて、根拠が書いてある場所も教えて"
+        },
+        {
+          id: "claude",
+          name: "Claude",
+          plan: "Claude Pro",
+          persona: "聞き上手な文系エンジニア",
+          quote: "長い話、最後までちゃんと読むよ",
+          tags: ["#文章力", "#長文読解", "#コーディング"],
+          strength: "文章の推敲、長い資料の読み込み、コードの読み解きが得意。落ち着いた対話で、考えを整理しながら進められます。",
+          priceYen: 3100,
+          priceLabel: "$20（約3,100円目安）",
+          url: "https://claude.ai/",
+          prompt: "このメール文面を、取引先向けに丁寧で自然な日本語に整えて"
+        }
+      ];
+
+      /* scores: [ChatGPT, Gemini, Claude] — right swipe only */
+      var QUESTIONS = [
+        { title: "文面の仕上げ", text: "取引先メールや提案書を、相手に合わせた自然な日本語に整えたい", ex: "メール・提案書の下書き直し", scores: [1, 0, 3] },
+        { title: "Googleで完結", text: "GmailやGoogleドキュメントを使う流れの中で、AIを呼び出したい", ex: "Gmailの下書き作成、ドキュメントの要約", scores: [0, 4, 0] },
+        { title: "画像のたたき台", text: "資料の表紙や社内告知のビジュアルを、文章で指示して作りたい", ex: "表紙イラスト・告知バナーの案出し", scores: [3, 1, 0] },
+        { title: "長い資料の読解", text: "長いPDFを読み込ませて、要点と「どこに書いてあるか」まで確認したい", ex: "仕様書・報告書の要点チェック", scores: [1, 1, 3] },
+        { title: "アイデアの壁打ち", text: "まだまとまっていない企画を、対話しながら論点や構成に落とし込みたい", ex: "企画のたたき台づくり", scores: [2, 1, 3] },
+        { title: "調べものの入口", text: "Web上の情報を複数の出典で見比べて、調査のたたき台を作りたい", ex: "競合・技術調査のたたき台", scores: [0, 3, 0] },
+        { title: "コードの読み解き", text: "既存コードの意図を説明してもらい、修正案とその理由をレビューしたい", ex: "レガシーコードの解読・レビュー", scores: [1, 0, 3] },
+        { title: "表データの分析", text: "CSVや表データから、傾向やグラフのたたき台を作りたい", ex: "売上データの傾向把握", scores: [3, 1, 1] },
+        { title: "話して整理", text: "キーボードを打つより、声で話しながらメモや考えを整理したい", ex: "移動中の音声メモの整理", scores: [2, 2, 0] },
+        { title: "日々の小仕事", text: "議題づくり、短い要約、チェックリストなど、毎日の小仕事に使いたい", ex: "議題案・要約・ToDo整理", scores: [1, 1, 1] }
+      ];
+
+      var SUBSIDY = 5000;
+      var ICONS = {
+        chatgpt: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+        gemini: '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/></svg>',
+        claude: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
+      };
+
+      /* ============ state ============ */
+      var answers = []; /* true = right(like), false = left(nope) */
+      var current = 0;
+      var animating = false;
+
+      /* ============ helpers ============ */
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+      }
+      function showScreen(name) {
+        ["start", "quiz", "result"].forEach(function (n) {
+          $("screen-" + n).classList.toggle("active", n === name);
+        });
+        window.scrollTo(0, 0);
+      }
+      function copyText(text) {
+        function done() { toast("お試しプロンプトをコピーしました"); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { toast("コピーできませんでした。長押しでコピーしてください"); }
+          document.body.removeChild(ta);
+        }
+      }
+
+      /* ============ scoring (recomputed from answers every time) ============ */
+      function computeScores() {
+        var totals = [0, 0, 0];
+        var likes = 0;
+        answers.forEach(function (a, i) {
+          if (a === true) {
+            likes++;
+            for (var s = 0; s < 3; s++) totals[s] += QUESTIONS[i].scores[s];
+          }
+        });
+        return { totals: totals, likes: likes };
+      }
+      function compatPercent(score) {
+        return Math.min(99, Math.round(58 + score * 2.9));
+      }
+      function decisiveReasons(serviceIdx, maxCount) {
+        var picked = [];
+        answers.forEach(function (a, i) {
+          if (a === true && QUESTIONS[i].scores[serviceIdx] > 0) {
+            picked.push({ q: QUESTIONS[i], pts: QUESTIONS[i].scores[serviceIdx] });
+          }
+        });
+        picked.sort(function (x, y) { return y.pts - x.pts; });
+        return picked.slice(0, maxCount);
+      }
+
+      /* ============ start screen ============ */
+      function renderCandidates() {
+        $("cand-row").innerHTML = SERVICES.map(function (s) {
+          return '<div class="cand">' +
+            '<div class="avatar ' + s.id + '">' + ICONS[s.id] + "</div>" +
+            '<div class="who"><div class="name">' + esc(s.name) + '</div>' +
+            '<div class="persona">' + esc(s.persona) + "</div>" +
+            '<div class="quote">「' + esc(s.quote) + "」</div></div></div>";
+        }).join("");
+      }
+
+      /* ============ quiz ============ */
+      function cardHTML(q, idx, behind) {
+        return '<div class="qcard' + (behind ? " behind" : "") + '" data-idx="' + idx + '">' +
+          '<div class="stamp like">わかる！</div><div class="stamp nope">ちがうかも</div>' +
+          '<div class="qcard-inner">' +
+          '<div class="qcard-top"><span class="qchip">Q' + (idx + 1) + '</span>' +
+          '<span class="qtag">' + esc(q.title) + "</span></div>" +
+          '<p class="qtext">' + esc(q.text) + "</p>" +
+          '<div class="qexample"><span class="ex-label">たとえば</span>' + esc(q.ex) + "</div>" +
+          "</div></div>";
+      }
+      function renderDeck(animateIn) {
+        var deck = $("deck");
+        var html = "";
+        if (current + 1 < QUESTIONS.length) html += cardHTML(QUESTIONS[current + 1], current + 1, true);
+        if (current < QUESTIONS.length) html += cardHTML(QUESTIONS[current], current, false);
+        deck.innerHTML = html;
+        var top = deck.querySelector(".qcard:not(.behind)");
+        if (top) {
+          if (animateIn) top.classList.add("enter");
+          attachDrag(top);
+        }
+        updateQuizHeader();
+      }
+      function updateQuizHeader() {
+        var done = answers.length;
+        $("qnum").textContent = "Q " + Math.min(current + 1, QUESTIONS.length) + " / " + QUESTIONS.length;
+        var rest = QUESTIONS.length - done;
+        $("qrest").textContent = rest === 0 ? "おつかれさまでした" : "あと" + rest + "問";
+        $("progress-fill").style.width = (done / QUESTIONS.length * 100) + "%";
+        $("like-count").textContent = "♥ " + computeScores().likes;
+        $("undo-btn").disabled = done === 0 || animating;
+      }
+      function attachDrag(card) {
+        var startX = 0, dx = 0, dragging = false;
+        var stampLike = card.querySelector(".stamp.like");
+        var stampNope = card.querySelector(".stamp.nope");
+        card.addEventListener("pointerdown", function (e) {
+          if (animating) return;
+          dragging = true; startX = e.clientX; dx = 0;
+          card.classList.remove("snap");
+          try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        card.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          dx = e.clientX - startX;
+          card.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 18) + "deg)";
+          stampLike.style.opacity = dx > 12 ? Math.min(1, dx / 90) : 0;
+          stampNope.style.opacity = dx < -12 ? Math.min(1, -dx / 90) : 0;
+        });
+        function endDrag() {
+          if (!dragging) return;
+          dragging = false;
+          if (dx > 80) { answer(true); }
+          else if (dx < -80) { answer(false); }
+          else {
+            card.classList.add("snap");
+            card.style.transform = "";
+            stampLike.style.opacity = 0;
+            stampNope.style.opacity = 0;
+          }
+        }
+        card.addEventListener("pointerup", endDrag);
+        card.addEventListener("pointercancel", endDrag);
+      }
+      function answer(like) {
+        if (animating || current >= QUESTIONS.length) return;
+        animating = true;
+        var top = $("deck").querySelector(".qcard:not(.behind)");
+        if (top) top.classList.add(like ? "fly-right" : "fly-left");
+        setTimeout(function () {
+          answers[current] = like;
+          current++;
+          animating = false;
+          if (current >= QUESTIONS.length) { showResult(); }
+          else { renderDeck(false); }
+        }, 240);
+      }
+      function undo() {
+        if (animating || answers.length === 0) return;
+        current = answers.length - 1;
+        answers.length = current;
+        showScreen("quiz");
+        renderDeck(true);
+      }
+
+      /* ============ result ============ */
+      function priceBarHTML(s) {
+        var pct = Math.round(s.priceYen / SUBSIDY * 100);
+        var selfPay = Math.max(0, s.priceYen - SUBSIDY);
+        return '<p class="rc-sec-title">料金と会社補助</p>' +
+          '<div class="price-bar-area">' +
+          '<div class="price-nums"><span>' + esc(s.plan) + '</span><span class="yen">月 ' + s.priceYen.toLocaleString("ja-JP") + '円</span></div>' +
+          '<div class="price-track"><div class="price-fill" style="width:' + pct + '%"></div></div>' +
+          '<div class="price-cap"><span>プラン料金（目安 ' + esc(s.priceLabel) + '）</span><span>会社補助の上限 5,000円</span></div>' +
+          '<div class="self-pay">補助の範囲内 — 自己負担の目安は ' + selfPay.toLocaleString("ja-JP") + '円です</div>' +
+          "</div>";
+      }
+      function resultCardHTML(s, serviceIdx, reasonCount) {
+        var res = computeScores();
+        var pct = compatPercent(res.totals[serviceIdx]);
+        var reasons = decisiveReasons(serviceIdx, reasonCount);
+        var reasonHTML = reasons.length
+          ? '<p class="rc-sec-title">マッチの決め手</p><ul class="reasons">' +
+            reasons.map(function (r) {
+              return '<li><span class="r-heart">♥</span>「' + esc(r.q.title) + "」に「わかる！」— " + esc(r.q.text) + "</li>";
+            }).join("") + "</ul>"
+          : "";
+        var tags = s.tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
+        return '<article class="result-card">' +
+          '<div class="rc-head"><div class="avatar ' + s.id + '">' + ICONS[s.id] + "</div>" +
+          '<div class="who"><div class="rc-name">' + esc(s.name) + "</div></div>" +
+          '<div class="compat"><div class="num">' + pct + '%</div><div class="cap">相性</div></div></div>' +
+          '<p class="rc-persona-line">' + esc(s.persona) + "</p>" +
+          '<p class="rc-quote">「' + esc(s.quote) + "」</p>" +
+          '<div class="tags">' + tags + "</div>" +
+          '<p class="rc-sec-title">こんなことが得意</p><p class="strength">' + esc(s.strength) + "</p>" +
+          reasonHTML +
+          priceBarHTML(s) +
+          '<p class="rc-sec-title">最初のお試しプロンプト</p>' +
+          '<div class="prompt-box">' + esc(s.prompt) + "</div>" +
+          '<button class="copy-btn" type="button" data-copy="' + serviceIdx + '">このプロンプトをコピー</button>' +
+          "</article>";
+      }
+      function actionsHTML() {
+        return '<div class="actions">' +
+          '<button class="btn-primary" type="button" id="btn-rules">社内の補助・申請ルールを確認</button>' +
+          '<button class="btn-ghost" type="button" id="btn-official">公式プランを見る</button>' +
+          '<button class="btn-ghost" type="button" id="btn-retry">もう一度診断する</button>' +
+          "</div>" +
+          '<div class="fineprint"><ul>' +
+          "<li>この診断は目安です。実際の使い勝手は、無料版やお試しで確かめてから契約しましょう。</li>" +
+          "<li>料金は目安です。契約前に公式サイトで最新料金を確認してください。</li>" +
+          "<li>回答はこの端末の外に送信されません。</li>" +
+          "<li>業務で使うときは、機密情報の入力について社内ガイドラインを確認してください。</li>" +
+          "</ul></div>";
+      }
+      function exploringHTML() {
+        var tasks = SERVICES.map(function (s, i) {
+          return '<div class="try-task"><div class="tt-head">' +
+            '<div class="avatar ' + s.id + '">' + ICONS[s.id] + "</div>" +
+            '<div class="tt-name">' + esc(s.name) + "｜" + esc(s.persona) + "</div></div>" +
+            '<div class="prompt-box">' + esc(s.prompt) + "</div>" +
+            '<button class="copy-btn" type="button" data-copy="' + i + '">このプロンプトをコピー</button></div>';
+        }).join("");
+        return '<div class="match-head"><div class="burst">結果</div>' +
+          "<h2>まだ探索中みたいです</h2>" +
+          "<p>「わかる！」が少なかったので、無理に1つ決めませんでした。<br>まずは無料版で、気になるものから試してみましょう。</p></div>" +
+          '<p class="rc-sec-title" style="margin-top:22px">お試しタスク（各サービスの無料版でそのまま使えます）</p>' +
+          '<div class="try-tasks">' + tasks + "</div>" +
+          actionsHTML();
+      }
+      function showResult() {
+        var res = computeScores();
+        var body = $("result-body");
+        if (res.likes <= 1) {
+          body.innerHTML = exploringHTML();
+        } else {
+          var order = [0, 1, 2].sort(function (a, b) { return res.totals[b] - res.totals[a]; });
+          var top = order[0], second = order[1];
+          var isDouble = (res.totals[top] - res.totals[second]) <= 1;
+          if (isDouble) {
+            body.innerHTML =
+              '<div class="match-head"><div class="burst">♥ ダブルマッチ ♥</div>' +
+              "<h2>マッチしました！<br>あなたが求めているAIモデルはこちら</h2>" +
+              "<p>相性が甲乙つけがたい2つが見つかりました。無料版で両方試して、しっくりくる方を選ぶのがおすすめです。</p></div>" +
+              resultCardHTML(SERVICES[top], top, 2) +
+              resultCardHTML(SERVICES[second], second, 2) +
+              actionsHTML();
+          } else {
+            body.innerHTML =
+              '<div class="match-head"><div class="burst">♥ マッチしました ♥</div>' +
+              "<h2>あなたが求めている<br>AIモデルはこちら</h2></div>" +
+              resultCardHTML(SERVICES[top], top, 3) +
+              actionsHTML();
+          }
+        }
+        showScreen("result");
+        wireResultButtons();
+        fireConfetti();
+      }
+      function wireResultButtons() {
+        var rules = $("btn-rules");
+        if (rules) rules.addEventListener("click", function () {
+          toast("試作版のため、社内ポータルへのリンクは未設定です");
+        });
+        var official = $("btn-official");
+        if (official) official.addEventListener("click", function () {
+          var res = computeScores();
+          var order = [0, 1, 2].sort(function (a, b) { return res.totals[b] - res.totals[a]; });
+          window.open(SERVICES[order[0]].url, "_blank", "noopener");
+        });
+        var retry = $("btn-retry");
+        if (retry) retry.addEventListener("click", resetQuiz);
+        Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (btn) {
+          btn.addEventListener("click", function () {
+            copyText(SERVICES[Number(btn.getAttribute("data-copy"))].prompt);
+          });
+        });
+      }
+      function resetQuiz() {
+        answers = [];
+        current = 0;
+        animating = false;
+        showScreen("start");
+      }
+
+      /* ============ confetti (short, once per result) ============ */
+      function fireConfetti() {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var canvas = $("confetti-canvas");
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        var colors = ["#ff6b81", "#f5b942", "#10a37f", "#4b8bf5", "#d97757", "#ffd3da"];
+        var parts = [];
+        for (var i = 0; i < 90; i++) {
+          parts.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * canvas.height * 0.35,
+            w: 6 + Math.random() * 6,
+            h: 8 + Math.random() * 8,
+            vy: 2.2 + Math.random() * 2.6,
+            vx: -1 + Math.random() * 2,
+            rot: Math.random() * Math.PI,
+            vr: -0.12 + Math.random() * 0.24,
+            color: colors[i % colors.length]
+          });
+        }
+        var start = null;
+        function frame(ts) {
+          if (!start) start = ts;
+          var elapsed = ts - start;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          parts.forEach(function (p) {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = elapsed > 1300 ? Math.max(0, 1 - (elapsed - 1300) / 500) : 1;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (elapsed < 1900) { requestAnimationFrame(frame); }
+          else { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      /* ============ wiring ============ */
+      $("start-btn").addEventListener("click", function () {
+        answers = []; current = 0; animating = false;
+        showScreen("quiz");
+        renderDeck(true);
+      });
+      $("btn-like").addEventListener("click", function () { answer(true); });
+      $("btn-nope").addEventListener("click", function () { answer(false); });
+      $("undo-btn").addEventListener("click", undo);
+      document.addEventListener("keydown", function (e) {
+        if (!$("screen-quiz").classList.contains("active")) return;
+        if (e.key === "ArrowRight") answer(true);
+        else if (e.key === "ArrowLeft") answer(false);
+      });
+
+      renderCandidates();
+    </script>
+  </body>
+</html>

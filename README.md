@@ -1,0 +1,40 @@
+# AIマッチ診断
+
+マッチングアプリ風のカードを10枚スワイプすると、自分に合うAIサービス（ChatGPT / Gemini / Claude）と、会社補助（月5,000円まで）の目安がわかる社内向け診断ページです。2027年1月に始まるAIサブスク補助にあわせて作っています。
+
+- 依存なしのHTML 1ファイル（Vanilla JS）。回答はどこにも送信・保存しません
+- 公開ページ（claude.ai、共有設定した人のみ閲覧可）：https://claude.ai/artifact/NyuK9S9btLZLNhMJ1G7HKK
+
+## ファイル
+
+| ファイル | 内容 |
+|----------|------|
+| `ai-match.html` | 本体。ブラウザで直接開けます |
+| `dist/ai-match.html` | claude.ai のページ公開用（`tools/build-page.js` で生成） |
+| `spec-v2.md` | 仕様 v2.1（配点・判定ロジック・人事確認結果・テスト観点） |
+| `card-mockup.html` | カード見た目の認識合わせ用モック（A案を採用） |
+| `Aimatutizhen Duan.html` | 最初の試作（MUSE案ベース、参考として保存） |
+| `tools/simulate-scores.js` | 配点の偏りチェック（全1024通りを総当たり） |
+| `tools/build-page.js` | 公開用ファイルの生成 |
+
+## 使い方
+
+```bash
+# 配点を変えたら必ず実行（単独マッチ率の差が±3pt以内なら OK）
+node tools/simulate-scores.js
+
+# 公開用ファイルを作り直す
+node tools/build-page.js
+```
+
+## 公開前に確認すること
+
+- [ ] 各プランの税込・円換算の月額を公式サイトで確認し、`ai-match.html` の `SERVICES` にある `priceJpy` と `checkedAt` に記入（空のあいだは「要確認」表示）
+- [ ] 公式サイトのURL（`officialUrl`）が開けるか確認
+- [ ] iPhone / Android の実機で、スワイプとページのスクロールが干渉しないか確認
+
+## 社内ルール（2026-12-02 人事確認済み）
+
+- 補助は月払いのみ（年払いは対象外）。税込、ドル建てはカード明細の円換算額
+- アプリからの契約も対象。複数契約は合計5,000円まで。毎月請求書を提出
+- 会社の情報・現場の情報・個人情報はAIに入力しない

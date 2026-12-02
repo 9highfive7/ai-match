@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIマッチ診断｜カードイメージ認識合わせ v0.1</title>
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --page: #f6efed;
+    --bg: #fff5f2;
+    --card: #ffffff;
+    --ink: #3d2c29;
+    --ink-soft: #8a6f68;
+    --line: #f3d9d2;
+    --coral: #ff6b81;
+    --coral-deep: #f04e68;
+    --coral-soft: #ffe3e8;
+    --nope: #7d8a99;
+    --chatgpt: #10a37f;
+    --gemini: #4b8bf5;
+    --claude: #d97757;
+    --frame: #231a1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- page chrome ---------- */
+  .page-head { max-width: 1240px; margin: 0 auto; padding: 36px 28px 8px; }
+  .page-head .kicker { font-size: 13px; font-weight: 800; color: var(--coral-deep); letter-spacing: .08em; }
+  .page-head h1 { font-size: 28px; margin: 6px 0 8px; font-weight: 800; }
+  .page-head p { margin: 0; color: var(--ink-soft); font-size: 14.5px; line-height: 1.8; max-width: 760px; font-weight: 500; }
+  .stage {
+    max-width: 1240px; margin: 0 auto;
+    padding: 28px 28px 60px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 40px 28px;
+    justify-items: center;
+  }
+  .shot { width: 330px; }
+  .shot-label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .shot-label .no {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .shot-label .ttl { font-weight: 800; font-size: 16px; }
+  .shot-label .badge { font-size: 11.5px; font-weight: 800; color: var(--coral-deep); background: var(--coral-soft); padding: 3px 8px; border-radius: 999px; }
+  .decide { margin: 14px 2px 0; font-size: 13px; line-height: 1.75; color: var(--ink-soft); font-weight: 500; }
+  .decide b { color: var(--ink); }
+  .decide ul { margin: 4px 0 0; padding-left: 18px; }
+
+  /* ---------- phone ---------- */
+  .phone {
+    width: 330px; height: 690px;
+    border-radius: 46px;
+    background: var(--frame);
+    padding: 10px;
+    box-shadow: 0 30px 60px rgba(61, 44, 41, .22);
+  }
+  .screen {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 36px;
+    overflow: hidden;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+  }
+  .statusbar {
+    flex: 0 0 auto;
+    height: 38px; padding: 12px 26px 0;
+    display: flex; justify-content: space-between;
+    font-size: 13px; font-weight: 800;
+  }
+  .appbar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 18px 8px;
+  }
+  .logo { font-weight: 800; font-size: 17px; }
+  .logo .h { color: var(--coral); }
+  .pill { font-size: 12px; font-weight: 800; color: var(--coral-deep); background: var(--coral-soft); padding: 5px 10px; border-radius: 999px; }
+
+  /* ---------- A案: profile-style question card ---------- */
+  .deck { position: relative; flex: 1 1 auto; margin: 0 14px; }
+  .pcard {
+    position: absolute; inset: 0;
+    border-radius: 24px;
+    background: var(--card);
+    box-shadow: 0 14px 30px rgba(214, 110, 100, .22);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    will-change: transform;
+  }
+  .pcard.behind { transform: scale(.94) translateY(12px); box-shadow: 0 6px 14px rgba(214,110,100,.14); pointer-events: none; }
+  .pcard.behind > :not(.stamp) { opacity: .6; }
+  .pcard.snap { transition: transform .25s ease; }
+  .pcard.fly-right { transition: transform .3s ease-in, opacity .3s ease-in; transform: translateX(140%) rotate(16deg) !important; opacity: 0; }
+  .pcard.fly-left  { transition: transform .3s ease-in, opacity .3s ease-in; transform: translateX(-140%) rotate(-16deg) !important; opacity: 0; }
+  .pcard.enter { animation: cardIn .3s ease; }
+  @keyframes cardIn { from { opacity: 0; transform: scale(.96) translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .photo {
+    position: relative;
+    flex: 0 0 58%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .photo .art { font-size: 92px; line-height: 1; filter: drop-shadow(0 10px 18px rgba(0,0,0,.18)); transform: translateY(-10px); }
+  .photo .art small { position: absolute; font-size: 34px; }
+  .segs { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 2; }
+  .segs i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.45); }
+  .segs i.on { background: #fff; }
+  .photo .shade {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+    background: linear-gradient(to top, rgba(30,18,20,.62), rgba(30,18,20,0));
+  }
+  .photo .name {
+    position: absolute; left: 18px; right: 18px; bottom: 14px;
+    color: #fff; z-index: 2;
+  }
+  .photo .name .q { font-size: 12px; font-weight: 800; opacity: .9; letter-spacing: .06em; }
+  .photo .name .t { font-size: 26px; font-weight: 800; line-height: 1.25; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .bio { flex: 1 1 auto; padding: 14px 18px 16px; display: flex; flex-direction: column; min-height: 0; }
+  .bio .say { font-size: 16.5px; font-weight: 800; line-height: 1.6; margin: 0; }
+  .bio .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .bio .tags span { font-size: 11.5px; font-weight: 800; color: var(--ink-soft); background: var(--bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 9px; }
+  .bio .ex { margin-top: auto; font-size: 12.5px; color: var(--ink-soft); font-weight: 500; line-height: 1.6; }
+  .bio .ex b { color: var(--coral-deep); font-weight: 800; margin-right: 4px; }
+
+  .stamp {
+    position: absolute; top: 46px; z-index: 5;
+    font-weight: 800; font-size: 22px;
+    padding: 4px 14px; border-radius: 10px;
+    border: 3.5px solid currentColor;
+    background: rgba(255,255,255,.92);
+    opacity: 0; pointer-events: none;
+  }
+  .stamp.like { left: 18px; color: var(--coral-deep); transform: rotate(-12deg); }
+  .stamp.nope { right: 18px; color: var(--nope); transform: rotate(12deg); }
+
+  .btnrow {
+    flex: 0 0 auto;
+    display: flex; justify-content: center; align-items: center; gap: 22px;
+    padding: 14px 0 18px;
+  }
+  .rbtn {
+    border-radius: 50%; border: none;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    background: var(--card);
+    box-shadow: 0 6px 16px rgba(214,110,100,.2);
+    transition: transform .12s ease;
+  }
+  .rbtn:active { transform: scale(.9); }
+  .rbtn.undo { width: 44px; height: 44px; color: #c9a227; font-size: 18px; }
+  .rbtn.undo:disabled { opacity: .35; cursor: default; }
+  .rbtn.nope { width: 62px; height: 62px; color: var(--nope); font-size: 26px; border: 2px solid var(--line); }
+  .rbtn.like { width: 74px; height: 74px; color: #fff; font-size: 32px; background: var(--coral); box-shadow: 0 10px 22px rgba(240,78,104,.4); }
+  .rbtn .cap { font-size: 9.5px; font-weight: 800; margin-top: 1px; }
+  .rbtn.spacer { visibility: hidden; width: 44px; height: 44px; }
+
+  .done {
+    position: absolute; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 20px; gap: 10px;
+  }
+  .done.show { display: flex; }
+  .done .big { font-size: 22px; font-weight: 800; }
+  .done .sub { font-size: 13px; color: var(--ink-soft); font-weight: 500; line-height: 1.7; }
+  .done button { margin-top: 6px; border: none; border-radius: 999px; background: var(--coral); color: #fff; font-weight: 800; font-size: 14px; padding: 12px 22px; }
+
+  /* ---------- B案: text card (current HTML) ---------- */
+  .tcard {
+    margin: 6px 14px 0; flex: 1 1 auto;
+    background: var(--card); border-radius: 24px;
+    box-shadow: 0 14px 30px rgba(214,110,100,.18);
+    padding: 22px 20px; display: flex; flex-direction: column;
+  }
+  .tcard .top { display: flex; justify-content: space-between; align-items: center; }
+  .tcard .chip { background: var(--coral-soft); color: var(--coral-deep); font-weight: 800; font-size: 12px; padding: 5px 11px; border-radius: 999px; }
+  .tcard .tag { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+  .tcard .txt { font-size: 21px; font-weight: 800; line-height: 1.6; margin: 26px 0 0; }
+  .tcard .ex { margin-top: auto; background: var(--bg); border-radius: 14px; padding: 12px 14px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; font-weight: 500; }
+  .tcard .ex b { display: block; font-size: 11px; color: var(--coral-deep); letter-spacing: .08em; }
+  .progress { margin: 0 18px 4px; }
+  .progress .lbl { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-bottom: 5px; }
+  .progress .lbl b { color: var(--coral-deep); }
+  .progress .track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 20%; background: var(--coral); border-radius: 999px; }
+
+  /* ---------- ④ match ---------- */
+  .match {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255,255,255,.18), transparent 55%),
+      linear-gradient(165deg, #ff8a7a 0%, #f04e68 55%, #b8325a 100%);
+    color: #fff; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 64px 24px 26px;
+  }
+  .match .hi { font-size: 13px; font-weight: 800; letter-spacing: .2em; opacity: .9; }
+  .match h2 { font-size: 29px; white-space: nowrap; font-weight: 800; margin: 6px 0 0; line-height: 1.2; text-shadow: 0 4px 16px rgba(120,20,40,.3); }
+  .pair { position: relative; display: flex; align-items: center; justify-content: center; margin: 40px 0 0; height: 128px; width: 100%; }
+  .bubble {
+    width: 118px; height: 118px; border-radius: 50%;
+    border: 4px solid #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; box-shadow: 0 12px 26px rgba(90,10,30,.3);
+  }
+  .bubble.you { background: #fff; color: var(--coral-deep); transform: rotate(-8deg); }
+  .bubble.you .em { font-size: 40px; line-height: 1; }
+  .bubble.you .lb { font-size: 13px; margin-top: 4px; }
+  .bubble.ai { background: var(--claude); color: #fff; transform: rotate(8deg); font-size: 20px; }
+  .bubble.ai .lb { font-size: 11px; opacity: .9; margin-top: 2px; }
+  .pair .heart {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 36px; height: 36px; border-radius: 50%; background: #fff; color: var(--coral-deep);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; z-index: 2;
+    box-shadow: 0 6px 16px rgba(90,10,30,.3);
+  }
+  .match .compat { margin-top: 18px; font-size: 15px; font-weight: 800; }
+  .match .compat b { font-size: 44px; display: block; line-height: 1.05; }
+  .match .why { font-size: 13px; font-weight: 500; opacity: .95; margin-top: 8px; line-height: 1.7; }
+  .match .acts { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .match .acts .p { border: none; border-radius: 999px; background: #fff; color: var(--coral-deep); font-weight: 800; font-size: 15px; min-height: 50px; }
+  .match .acts .g { border: 2px solid rgba(255,255,255,.7); border-radius: 999px; background: transparent; color: #fff; font-weight: 800; font-size: 14px; min-height: 46px; }
+  .confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; opacity: .9; }
+
+  /* ---------- ⑤ result profile ---------- */
+  .scroll { flex: 1 1 auto; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .prof-hero {
+    position: relative; height: 210px;
+    background: linear-gradient(160deg, #e8916f, var(--claude) 60%, #b65a3d);
+    color: #fff; padding: 18px 20px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .prof-hero .matched { position: absolute; top: 16px; left: 18px; font-size: 11.5px; font-weight: 800; background: rgba(255,255,255,.22); padding: 4px 10px; border-radius: 999px; }
+  .prof-hero .pct { position: absolute; top: 14px; right: 16px; text-align: center; background: #fff; color: var(--coral-deep); border-radius: 16px; padding: 6px 10px; box-shadow: 0 6px 14px rgba(0,0,0,.15); }
+  .prof-hero .pct b { display: block; font-size: 22px; line-height: 1.1; }
+  .prof-hero .pct span { font-size: 10px; font-weight: 800; color: var(--ink-soft); }
+  .prof-hero .nm { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .prof-hero .ps { font-size: 13.5px; font-weight: 700; opacity: .95; margin-top: 4px; }
+  .prof-body { padding: 16px 18px 24px; }
+  .quote { background: var(--card); border-radius: 16px; padding: 12px 14px; font-size: 14.5px; font-weight: 800; line-height: 1.6; box-shadow: 0 4px 12px rgba(214,110,100,.12); position: relative; }
+  .quote::before { content: ""; position: absolute; top: -8px; left: 24px; border: 8px solid transparent; border-bottom-color: var(--card); border-top: 0; }
+  .ptags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .ptags span { font-size: 12px; font-weight: 800; background: var(--coral-soft); color: var(--coral-deep); border-radius: 999px; padding: 5px 10px; }
+  .sec { font-size: 12px; font-weight: 800; color: var(--ink-soft); letter-spacing: .06em; margin: 18px 0 8px; }
+  .reason { display: flex; gap: 10px; align-items: center; background: var(--card); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; font-size: 13px; font-weight: 700; line-height: 1.5; }
+  .reason .mini { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .reason .pt { margin-left: auto; color: var(--coral-deep); font-weight: 800; font-size: 12px; }
+  .price { background: var(--card); border-radius: 16px; padding: 12px 14px; }
+  .price .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+  .price .row b { font-size: 18px; color: var(--ink); }
+  .price .bar { position: relative; height: 14px; background: var(--line); border-radius: 999px; margin-top: 8px; }
+  .price .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 66%; background: var(--claude); border-radius: 999px; }
+  .price .cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); margin-top: 5px; font-weight: 500; }
+  .price .self { margin-top: 10px; background: var(--coral-soft); color: var(--coral-deep); font-weight: 800; font-size: 13px; border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .price .chk { margin-top: 6px; font-size: 10.5px; color: var(--ink-soft); text-align: right; }
+  .rules { list-style: none; margin: 0; padding: 10px 14px; background: var(--card); border-radius: 16px; border: 2px dashed var(--line); }
+  .rules li { font-size: 12.5px; font-weight: 500; line-height: 1.6; padding: 3px 0 3px 16px; position: relative; }
+  .rules li::before { content: "✓"; position: absolute; left: 0; color: var(--coral-deep); font-weight: 800; }
+  .rules b { color: var(--coral-deep); }
+  .tip { margin: 8px 2px 0; font-size: 11.5px; color: var(--ink-soft); font-weight: 500; line-height: 1.6; }
+  .todo { background: var(--card); border-radius: 16px; padding: 6px 14px; }
+  .todo label { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 700; line-height: 1.5; padding: 8px 0; border-bottom: 1.5px dashed var(--line); }
+  .todo label:last-child { border-bottom: none; }
+  .todo input { margin-top: 3px; accent-color: var(--coral); }
+  .cta { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .cta .p { border: none; border-radius: 999px; background: var(--coral); color: #fff; font-weight: 800; font-size: 14.5px; min-height: 50px; box-shadow: 0 10px 20px rgba(240,78,104,.3); }
+  .cta .g { border: 2px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 800; font-size: 13.5px; min-height: 44px; }
+
+  @media (max-width: 400px) {
+    .page-head { padding: 24px 14px 4px; }
+    .stage { padding: 20px 10px 40px; grid-template-columns: minmax(0, 1fr); }
+    .shot-label { flex-wrap: wrap; }
+    .shot, .phone { width: 100%; max-width: 330px; }
+  }
+  .foot { max-width: 1240px; margin: 0 auto; padding: 0 28px 48px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.8; }
+  @media (prefers-reduced-motion: reduce) { .pcard.enter { animation: none; } .pcard.snap { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div class="kicker">認識合わせ用モック v0.1 ／ 2026-12-02</div>
+  <h1>AIマッチ診断：カードのイメージ</h1>
+  <p>①だけ実際にスワイプできます（ドラッグ／下のボタン／キーボード ← →）。②は今のHTMLの見た目、③〜⑤は静止画です。各画面の下にある「決めたいこと」に〇×をもらえれば、本実装に進みます。</p>
+</header>
+
+<main class="stage">
+
+  <!-- ① A案 interactive -->
+  <section class="shot">
+    <div class="shot-label"><span class="no">1</span><span class="ttl">質問カード A案：プロフィール型</span><span class="badge">おすすめ</span></div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="appbar"><span class="logo">AIマッチ<span class="h">♥</span></span><span class="pill" id="likecount">♥ 0</span></div>
+      <div class="deck" id="deck">
+        <div class="done" id="done">
+          <div class="big" id="done-big">結果</div>
+          <div class="sub" id="done-sub"></div>
+          <button type="button" id="restart">もう一度</button>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="rbtn undo" id="b-undo" type="button" aria-label="1つ戻る" disabled>↩</button>
+        <button class="rbtn nope" id="b-nope" type="button" aria-label="ちがうかも">✕<span class="cap">ちがうかも</span></button>
+        <button class="rbtn like" id="b-like" type="button" aria-label="わかる！">♥<span class="cap">わかる！</span></button>
+        <span class="rbtn spacer" aria-hidden="true"></span>
+      </div>
+    </div></div>
+    <div class="decide">
+      <b>決めたいこと</b>
+      <ul>
+        <li>上半分の「写真」枠＝絵文字＋グラデでOK？（イラスト発注はしない想定）</li>
+        <li>上端の10本バー＝進捗（マッチングアプリの写真枚数バーの見立て）</li>
+        <li>ラベルは「わかる！／ちがうかも」で良いか（案：「それ私！／今はいいかな」）</li>
+        <li>写真枠の色はAIのブランド色を<b>使わない</b>（答えがバレるため）</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ② B案 current -->
+  <section class="shot">
+    <div class="shot-label"><span class="no">2</span><span class="ttl">質問カード B案：テキスト型（現行HTML）</span></div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="appbar"><span class="logo">AIマッチ<span class="h">♥</span></span><span class="pill">♥ 1</span></div>
+      <div class="progress"><div class="lbl"><b>Q 2 / 10</b><span>あと9問</span></div><div class="track"><div class="fill"></div></div></div>
+      <div class="tcard">
+        <div class="top"><span class="chip">Q2</span><span class="tag">Google派</span></div>
+        <p class="txt">スマホも私生活もGoogle中心。Gmailやドライブ、カレンダーとAIをつなげたい</p>
+        <div class="ex"><b>たとえば</b>私用メールの整理、ファイル探し、予定の確認</div>
+      </div>
+      <div class="btnrow">
+        <button class="rbtn nope" type="button" tabindex="-1">✕<span class="cap">ちがうかも</span></button>
+        <button class="rbtn like" type="button" tabindex="-1">♥<span class="cap">わかる！</span></button>
+      </div>
+    </div></div>
+    <div class="decide">
+      <b>比較ポイント</b>
+      <ul>
+        <li>B案は読みやすいが「アンケート感」が出る</li>
+        <li>A案は“プロフィールを見て判断する”感覚が出て、マッチングアプリらしさが強い</li>
+        <li>情報量は同じ（カード名・本文・たとえば）</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ③ swiping -->
+  <section class="shot">
+    <div class="shot-label"><span class="no">3</span><span class="ttl">スワイプ中（右＝わかる！）</span></div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="appbar"><span class="logo">AIマッチ<span class="h">♥</span></span><span class="pill">♥ 3</span></div>
+      <div class="deck" id="deck-static"></div>
+      <div class="btnrow">
+        <button class="rbtn undo" type="button" tabindex="-1">↩</button>
+        <button class="rbtn nope" type="button" tabindex="-1">✕<span class="cap">ちがうかも</span></button>
+        <button class="rbtn like" type="button" tabindex="-1" style="transform:scale(1.08)">♥<span class="cap">わかる！</span></button>
+        <span class="rbtn spacer" aria-hidden="true"></span>
+      </div>
+    </div></div>
+    <div class="decide">
+      <b>決めたいこと</b>
+      <ul>
+        <li>傾けると左上に「わかる！」スタンプ（左なら右上に「ちがうかも」）</li>
+        <li>左スワイプは減点しない＝「興味がない」ではなく「今は使わない」のニュアンス</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ④ match -->
+  <section class="shot">
+    <div class="shot-label"><span class="no">4</span><span class="ttl">マッチ演出</span></div>
+    <div class="phone"><div class="screen">
+      <div class="match">
+        <div class="confetti" id="confetti" aria-hidden="true"></div>
+        <div class="hi">IT'S A MATCH</div>
+        <h2>マッチしました！</h2>
+        <div class="pair">
+          <div class="bubble you"><span class="em">🙋</span><span class="lb">あなた</span></div>
+          <div class="heart">♥</div>
+          <div class="bubble ai">Claude</div>
+        </div>
+        <div class="why" style="margin-top:14px;font-weight:800">あなた × 聞き上手な文系エンジニア</div>
+        <div class="compat">相性<b>91%</b></div>
+        <div class="why">右にした6枚のうち5枚が<br>Claude の得意分野でした</div>
+        <div class="acts">
+          <button class="p" type="button" tabindex="-1">プロフィールを見る</button>
+          <button class="g" type="button" tabindex="-1">もう一度スワイプする</button>
+        </div>
+      </div>
+    </div></div>
+    <div class="decide">
+      <b>決めたいこと</b>
+      <ul>
+        <li>「あなた」側は🙋で人物っぽさを出しすぎないか（代案：♥マークのみ）</li>
+        <li>相性%の下に<b>根拠を一文</b>必ず出す（仕様v2 §4）</li>
+        <li>ダブルマッチ時は右の丸が2つ並ぶ</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ⑤ result profile -->
+  <section class="shot">
+    <div class="shot-label"><span class="no">5</span><span class="ttl">結果プロフィール</span><span class="badge">スクロール可</span></div>
+    <div class="phone"><div class="screen">
+      <div class="scroll">
+        <div class="prof-hero">
+          <span class="matched">♥ マッチしたAI</span>
+          <div class="pct"><b>91%</b><span>相性</span></div>
+          <div class="nm">Claude</div>
+          <div class="ps">聞き上手な文系エンジニア</div>
+        </div>
+        <div class="prof-body">
+          <div class="quote">「長い話、最後までちゃんと読むよ」</div>
+          <div class="ptags"><span>#文章力</span><span>#長文読解</span><span>#コーディング</span></div>
+
+          <div class="sec">マッチの決め手（あなたが「わかる！」したカード）</div>
+          <div class="reason"><span class="mini" style="background:#ffe6d8">✉️</span>文面の仕上げ<span class="pt">+3</span></div>
+          <div class="reason"><span class="mini" style="background:#f3ead9">📚</span>長い資料の読解<span class="pt">+3</span></div>
+          <div class="reason"><span class="mini" style="background:#fff3c4">💡</span>アイデアの壁打ち<span class="pt">+3</span></div>
+          <div class="sec">料金と会社補助</div>
+          <div class="price">
+            <div class="row"><span>Claude Pro（月払い）</span><b>月 約3,300円</b></div>
+            <div class="bar"><i></i></div>
+            <div class="cap"><span>税込・円換算の目安（為替で変動）</span><span>補助上限 5,000円</span></div>
+            <div class="self">補助の範囲内 ─ 自己負担の目安 0円</div>
+            <div class="chk">料金確認日：<b style="color:var(--coral-deep)">要確認</b></div>
+          </div>
+
+          <div class="sec">補助のルール</div>
+          <ul class="rules">
+            <li><b>月払いのみ</b>対象（年払いは対象外）</li>
+            <li>税込。ドル建てはカード明細の円換算額</li>
+            <li>アプリからの契約もOK。複数契約は<b>合計5,000円まで</b></li>
+            <li><b>毎月、請求書を提出</b></li>
+          </ul>
+          <p class="tip">💡 補助は毎月リセット。合わなければ来月乗り換えもアリ（2つ同時は合計5,000円を超えがち）</p>
+
+          <div class="sec">契約したら、最初の5分でやること</div>
+          <div class="todo">
+            <label><input type="checkbox" /><span><b>会社の情報・現場の情報・個人情報は入れない</b></span></label>
+            <label><input type="checkbox" />会話を学習に使わせない設定を確認する</label>
+            <label><input type="checkbox" />2段階認証をオンにする</label>
+          </div>
+
+          <div class="cta">
+            <button class="p" type="button" tabindex="-1">公式サイトで月払いプランを見る ↗</button>
+            <button class="g" type="button" tabindex="-1">お試しプロンプトをコピー</button>
+            <button class="g" type="button" tabindex="-1">2位の ChatGPT と比べる</button>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="decide">
+      <b>決めたいこと</b>
+      <ul>
+        <li>上部の色帯＝マッチしたAIのブランド色（ロゴは使わない）</li>
+        <li>主ボタン＝<b>公式サイト</b>（確定）。直前に「補助のルール」を必ず見せる</li>
+        <li>「最初の5分」の1行目＝入力禁止ルール（確定）</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<p class="foot">※ 料金・機能はすべて仮の表示です。公開前に各社の公式情報で確認します。各社のロゴは使用せず、サービス名のテキストのみで表示しています。</p>
+
+<script>
+"use strict";
+/* v2 questions — scores: [ChatGPT, Gemini, Claude] */
+var Q = [
+  { name: "文面の仕上げ", say: "書いた文章を、読み手に合わせた自然な日本語に整えたい", tags: ["#文章", "#言い回し", "#敬語"], ex: "自己紹介文・お礼状・ブログの言い回し", art: "✉️", sub: "✨", bg: "linear-gradient(150deg,#ffd9c7,#ff9f8a)", s: [0,0,3] },
+  { name: "Google派", say: "スマホも私生活もGoogle中心。Gmailやドライブ、カレンダーとAIをつなげたい", tags: ["#Gmail", "#ドライブ", "#カレンダー"], ex: "私用メールの整理、ファイル探し、予定の確認", art: "📨", sub: "📄", bg: "linear-gradient(150deg,#d8e6ff,#9db8f0)", s: [0,4,0] },
+  { name: "画像のたたき台", say: "イラストやバナーを、文章で指示して作ってみたい", tags: ["#イラスト", "#バナー", "#イメージ"], ex: "趣味のイベント告知、ブログのアイキャッチ", art: "🎨", sub: "🖼️", bg: "linear-gradient(150deg,#f6d6f2,#c9a0e6)", s: [2,3,0] },
+  { name: "長い資料の読解", say: "長いPDFを読ませて、要点と「どこに書いてあるか」まで確かめたい", tags: ["#PDF", "#要約", "#根拠"], ex: "公開されている白書・論文・取扱説明書", art: "📚", sub: "🔖", bg: "linear-gradient(150deg,#f6ecd8,#dcc39a)", s: [1,2,3] },
+  { name: "アイデアの壁打ち", say: "まとまっていないアイデアを、対話しながら形にしたい", tags: ["#アイデア", "#壁打ち", "#構成"], ex: "勉強計画・旅行の計画・ブログの構成", art: "💡", sub: "💬", bg: "linear-gradient(150deg,#fff3c4,#ffd36e)", s: [2,0,3] },
+  { name: "調べものの入口", say: "Webの情報を出典つきで見比べて、調査のたたき台がほしい", tags: ["#リサーチ", "#出典", "#比較"], ex: "業界ニュースや技術トレンドの下調べ", art: "🔍", sub: "🌐", bg: "linear-gradient(150deg,#d4f1ee,#8fd0c8)", s: [1,3,1] },
+  { name: "コードの読み解き", say: "コードの意図を説明してもらい、直し方と理由を教わりたい", tags: ["#コード", "#プログラミング", "#学習"], ex: "学習中のコード、公開されているサンプル", art: "💻", sub: "🧩", bg: "linear-gradient(150deg,#dfe3ea,#a5afc0)", s: [1,0,3] },
+  { name: "表データの分析", say: "CSVや表データから、傾向やグラフのたたき台を作りたい", tags: ["#CSV", "#グラフ", "#集計"], ex: "家計簿、公開されている統計データ", art: "📊", sub: "📈", bg: "linear-gradient(150deg,#dff3d6,#a6d68f)", s: [3,1,2] },
+  { name: "話して整理", say: "キーボードより、声で話しながら考えを整理したい", tags: ["#音声", "#移動中", "#メモ"], ex: "移動中に勉強内容やアイデアを整理", art: "🎙️", sub: "🗒️", bg: "linear-gradient(150deg,#e6e0ff,#b3a6ee)", s: [3,1,0] },
+  { name: "定番がいい", say: "迷ったら、いちばん使われている定番から始めたい", tags: ["#王道", "#情報が多い", "#周りに聞ける"], ex: "使い方を調べやすい・周りに聞ける", art: "⭐", sub: "👍", bg: "linear-gradient(150deg,#fff0cf,#f5c26b)", s: [3,1,0] }
+];
+var NAMES = ["ChatGPT", "Gemini", "Claude"];
+
+function $(id) { return document.getElementById(id); }
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+function cardHTML(i, behind) {
+  var q = Q[i];
+  var segs = "";
+  for (var k = 0; k < Q.length; k++) segs += '<i class="' + (k <= i ? "on" : "") + '"></i>';
+  return '<div class="pcard' + (behind ? " behind" : "") + '">' +
+    '<div class="stamp like">わかる！</div><div class="stamp nope">ちがうかも</div>' +
+    '<div class="photo" style="background:' + q.bg + '">' +
+      '<div class="segs">' + segs + '</div>' +
+      '<div class="art">' + q.art + '<small style="right:-26px;top:-14px">' + q.sub + '</small></div>' +
+      '<div class="shade"></div>' +
+      '<div class="name"><div class="q">Q' + (i + 1) + ' / ' + Q.length + '</div><div class="t">' + esc(q.name) + '</div></div>' +
+    '</div>' +
+    '<div class="bio"><p class="say">' + esc(q.say) + '</p>' +
+      '<div class="tags">' + q.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + '</div>' +
+      '<div class="ex"><b>たとえば</b>' + esc(q.ex) + '</div></div>' +
+  '</div>';
+}
+
+/* ---------- ③ static swiping state ---------- */
+(function () {
+  var d = $("deck-static");
+  d.innerHTML = cardHTML(4, true) + cardHTML(3, false);
+  var top = d.querySelector(".pcard:not(.behind)");
+  top.style.transform = "translateX(46px) rotate(7deg)";
+  top.querySelector(".stamp.like").style.opacity = 1;
+})();
+
+/* ---------- ④ static confetti ---------- */
+(function () {
+  var c = $("confetti"), colors = ["#fff", "#ffd36e", "#ffe3e8", "#10a37f", "#4b8bf5", "#d97757"], html = "";
+  var spots = [[8,6,20],[22,14,-30],[78,8,40],[90,18,-15],[14,30,60],[86,34,-50],[6,52,25],[94,56,-35],[30,4,10],[66,3,-20],[50,12,70],[40,24,-45]];
+  spots.forEach(function (p, i) { html += '<i style="left:' + p[0] + '%;top:' + p[1] + '%;transform:rotate(' + p[2] + 'deg);background:' + colors[i % colors.length] + '"></i>'; });
+  c.innerHTML = html;
+})();
+
+/* ---------- ① interactive deck ---------- */
+var answers = [], current = 0, busy = false;
+
+function render(animate) {
+  var deck = $("deck");
+  Array.prototype.forEach.call(deck.querySelectorAll(".pcard"), function (n) { n.remove(); });
+  var html = "";
+  if (current + 1 < Q.length) html += cardHTML(current + 1, true);
+  if (current < Q.length) html += cardHTML(current, false);
+  deck.insertAdjacentHTML("beforeend", html);
+  var top = deck.querySelector(".pcard:not(.behind)");
+  if (top) { if (animate) top.classList.add("enter"); drag(top); }
+  $("likecount").textContent = "♥ " + answers.filter(Boolean).length;
+  $("b-undo").disabled = answers.length === 0;
+  $("done").classList.toggle("show", current >= Q.length);
+  if (current >= Q.length) showDone();
+}
+
+function drag(card) {
+  var x0 = 0, dx = 0, on = false;
+  var like = card.querySelector(".stamp.like"), nope = card.querySelector(".stamp.nope");
+  card.addEventListener("pointerdown", function (e) {
+    if (busy) return;
+    on = true; x0 = e.clientX; dx = 0; card.classList.remove("snap");
+    try { card.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  card.addEventListener("pointermove", function (e) {
+    if (!on) return;
+    dx = e.clientX - x0;
+    card.style.transform = "translateX(" + dx + "px) rotate(" + dx / 16 + "deg)";
+    like.style.opacity = dx > 10 ? Math.min(1, dx / 80) : 0;
+    nope.style.opacity = dx < -10 ? Math.min(1, -dx / 80) : 0;
+  });
+  function end() {
+    if (!on) return; on = false;
+    if (dx > 80) answer(true);
+    else if (dx < -80) answer(false);
+    else { card.classList.add("snap"); card.style.transform = ""; like.style.opacity = 0; nope.style.opacity = 0; }
+  }
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+}
+
+function answer(yes) {
+  if (busy || current >= Q.length) return;
+  busy = true;
+  var top = $("deck").querySelector(".pcard:not(.behind)");
+  if (top) {
+    top.querySelector(yes ? ".stamp.like" : ".stamp.nope").style.opacity = 1;
+    top.classList.add(yes ? "fly-right" : "fly-left");
+  }
+  setTimeout(function () { answers[current] = yes; current++; busy = false; render(false); }, 260);
+}
+
+function undo() {
+  if (busy || !answers.length) return;
+  current = answers.length - 1; answers.length = current; render(true);
+}
+
+/* v2 judge: exact ties only, compat = 60 + 39 * score / maxPossible */
+function showDone() {
+  var t = [0, 0, 0], likes = 0, maxSum = 0, winnerCards = 0;
+  answers.forEach(function (a, i) {
+    if (!a) return;
+    likes++; maxSum += Math.max.apply(null, Q[i].s);
+    for (var k = 0; k < 3; k++) t[k] += Q[i].s[k];
+  });
+  var big = $("done-big"), sub = $("done-sub");
+  if (likes <= 1) { big.textContent = "まだ探索中"; sub.innerHTML = "「わかる！」が少なかったので<br>無料版で3つとも試してみましょう"; return; }
+  var o = [0, 1, 2].sort(function (a, b) { return t[b] - t[a]; });
+  if (t[o[0]] === t[o[2]]) { big.textContent = "トリプルマッチ！"; sub.innerHTML = "全部ほしい欲張りタイプ。<br>補助は毎月リセットなので月替わりで試すのもアリ"; return; }
+  if (t[o[0]] === t[o[1]]) { big.textContent = "ダブルマッチ！"; sub.innerHTML = esc(NAMES[o[0]]) + " と " + esc(NAMES[o[1]]) + "<br>→ ④の丸が2つ並ぶ演出に"; return; }
+  answers.forEach(function (a, i) { if (a && Q[i].s[o[0]] >= 2) winnerCards++; });
+  var pct = Math.round(60 + 39 * t[o[0]] / maxSum);
+  big.textContent = NAMES[o[0]] + "とマッチ！";
+  sub.innerHTML = "相性 " + pct + "%<br>右にした" + likes + "枚のうち" + winnerCards + "枚が " + esc(NAMES[o[0]]) + " の得意分野<br>→ ④⑤の画面へ";
+}
+
+$("b-like").addEventListener("click", function () { answer(true); });
+$("b-nope").addEventListener("click", function () { answer(false); });
+$("b-undo").addEventListener("click", undo);
+$("restart").addEventListener("click", function () { answers = []; current = 0; render(true); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight") answer(true);
+  else if (e.key === "ArrowLeft") answer(false);
+  else if (e.key === "Backspace") undo();
+});
+render(true);
+</script>
+</body>
+</html>
