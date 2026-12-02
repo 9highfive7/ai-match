@@ -3,6 +3,7 @@
 マッチングアプリ風のカードを10枚スワイプすると、自分に合うAIサービス（ChatGPT / Gemini / Claude）と、会社補助（月5,000円まで）の目安がわかる社内向け診断ページです。2027年1月に始まるAIサブスク補助にあわせて作っています。
 
 - 依存なしのHTML 1ファイル（Vanilla JS）。回答はどこにも送信・保存しません
+- 公開ページ（GitHub Pages、URLを知っていれば誰でも閲覧可）：https://9highfive7.github.io/ai-match/
 - 公開ページ（claude.ai、共有設定した人のみ閲覧可）：https://claude.ai/artifact/NyuK9S9btLZLNhMJ1G7HKK
 
 ## ファイル
