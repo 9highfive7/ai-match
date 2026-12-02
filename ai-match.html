@@ -1436,7 +1436,7 @@ html.has-vt .screen.active { animation: none; }
     <div class="start-body">
       <div class="hero-head">
         <h1 class="hero-title">AIマッチ<span>診断</span></h1>
-        <p class="hero-lead">14枚のカードをスワイプするだけ。<br>あなたと相性のいいAIパートナーが見つかります。</p>
+        <p class="hero-lead"><span data-qcount>15</span>枚のカードをスワイプするだけ。<br>あなたと相性のいいAIパートナーが見つかります。</p>
       </div>
 
       <div class="lineup">
@@ -1461,7 +1461,7 @@ html.has-vt .screen.active { animation: none; }
       </div>
 
       <button type="button" class="cta-btn" id="btn-start">診断をはじめる<svg class="i"><use href="#i-arrow"/></svg></button>
-      <p class="start-note">全14問・約1分 ／ 回答はどこにも送信・保存されません</p>
+      <p class="start-note">全<span data-qcount>15</span>問・約1分 ／ 回答はどこにも送信・保存されません</p>
     </div>
   </section>
 
@@ -1518,9 +1518,10 @@ const SERVICES = [
     grad: 'linear-gradient(135deg, #3cc19c 0%, #10a37f 55%, #0b7a5f 100%)',
     color: '#10a37f',
     plan: 'ChatGPT Plus',
-    priceJpy: 3300,
-    isEstimate: true,
-    priceNote: '$20＋税の円換算（為替で変動）',
+    priceJpy: 3000,
+    isEstimate: false,
+    priceNote: '円建て・税込（Webから申し込んだ場合。アプリ経由は金額が変わることあり）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://chatgpt.com/pricing',
     prompt: 'Excelでよく使う関数トップ5を、使い道の例つきで教えて',
     avatars: { male: 'img/partner/chatgpt-male.jpg', female: 'img/partner/chatgpt-female.jpg' },
@@ -1538,7 +1539,8 @@ const SERVICES = [
     plan: 'Google AI Pro（Gemini Notebook込み）',
     priceJpy: 2900,
     isEstimate: false,
-    priceNote: '円建て・税込（ライトな Google AI Plus 725円/月〜もあり）',
+    priceNote: '円建て・税込（ライトな Google AI Plus 725円/月もあり）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://gemini.google/subscriptions/',
     prompt: '生成AIの最近の動向を、出典つきで3つにまとめて',
     avatars: { male: 'img/partner/gemini-male.jpg', female: 'img/partner/gemini-female.jpg' },
@@ -1556,7 +1558,8 @@ const SERVICES = [
     plan: 'Claude Pro',
     priceJpy: 3300,
     isEstimate: true,
-    priceNote: '$20＋税の円換算（為替で変動）',
+    priceNote: '月$20＋税の円換算（為替で変動）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://claude.com/pricing',
     prompt: '「伝わる文章」を書くコツを、悪い例と良い例のセットで5つ教えて',
     avatars: { male: 'img/partner/claude-male.jpg', female: 'img/partner/claude-female.jpg' },
@@ -1575,6 +1578,7 @@ const SERVICES = [
     priceJpy: 3200,
     isEstimate: false,
     priceNote: '円建て・税込（Word・Excel等のアプリつき）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://www.microsoft.com/ja-jp/copilot/pricing/individuals',
     prompt: '読みやすい案内文を作るコツを、見出しと箇条書きの使い方の例つきで教えて',
     avatars: { male: 'img/partner/ms_copilot-male.jpg', female: 'img/partner/ms_copilot-female.jpg' },
@@ -1586,13 +1590,14 @@ const SERVICES = [
     persona: '無口だけど頼れる職人エンジニア',
     quote: '書きかけのコード、次の1行ならもう読めてるよ',
     tags: ['#コード補完', '#VSCode', '#GitHub連携'],
-    strength: 'VS Codeなどのいつものエディタの中で、リアルタイムのコード補完やチャット・エージェント開発を支えてくれる定番の開発相棒です。',
+    strength: 'VS Codeなどのいつものエディタの中で、打ちながらのコード補完や「このコードは何をしている？」の解説、直し方の提案まで支えてくれる定番の開発相棒です。',
     grad: 'linear-gradient(135deg, #4c5fd5 0%, #3730a3 55%, #1e1b4b 100%)',
     color: '#4c5fd5',
     plan: 'GitHub Copilot Pro',
     priceJpy: 1650,
     isEstimate: true,
-    priceNote: '$10＋税の円換算（為替で変動）',
+    priceNote: '月$10＋税の円換算（為替で変動。2026年6月から使った分を数えるクレジット制）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://github.com/features/copilot/plans?locale=ja',
     prompt: 'この関数のエッジケースを洗い出して、ユニットテストのコード案を作って',
     avatars: { male: 'img/partner/github_copilot-male.jpg', female: 'img/partner/github_copilot-female.jpg' },
@@ -1603,14 +1608,15 @@ const SERVICES = [
     name: 'Cursor',
     persona: '爆速で形にする次世代ハッカー',
     quote: '要件だけ言って。ファイルごと一気に書き換えてみせるから',
-    tags: ['#AIエディタ', '#複数ファイル編集', '#爆速開発'],
-    strength: 'プロジェクト全体を理解して複数ファイルを横断的に編集できるAI特化エディタ。アイデアから動くアプリまで一気に形にできます。',
+    tags: ['#AIエディタ', '#複数ファイル編集', '#見ながら手直し'],
+    strength: 'プロジェクト全体を理解して複数ファイルをまとめて書き換えられるAI特化エディタ。画面のプレビューを見ながらの手直しも得意で、アイデアから動くアプリまで一気に形にできます。',
     grad: 'linear-gradient(135deg, #52525b 0%, #27272a 55%, #09090b 100%)',
-    color: '#27272a',
-    plan: 'Cursor 有料プラン',
+    color: '#71717a',
+    plan: 'Cursor Premium',
     priceJpy: 4950,
     isEstimate: true,
-    priceNote: '月額$30＋税の目安（プラン改定・為替で変動、公式要確認）',
+    priceNote: '月$30＋税の円換算（為替で変動。2026年10月の改定で旧Proの後継に。Cursor・Grokのモデル限定の Plus $8 もあり）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://cursor.com/ja/pricing',
     prompt: 'この画面にダークモード切替とローカル保存機能を追加する変更案を作って',
     avatars: { male: 'img/partner/cursor-male.jpg', female: 'img/partner/cursor-female.jpg' },
@@ -1622,13 +1628,14 @@ const SERVICES = [
     persona: '出典つきの歩く百科事典',
     quote: '根拠のない話はしない主義。ソースごと全部持ってきたよ',
     tags: ['#Web検索', '#出典明記', '#リサーチ特化'],
-    strength: '最新Web情報をリアルタイムに横断検索し、すべての回答に根拠リンクを付けて整理してくれるリサーチ特化型パートナーです。',
+    strength: '最新のWeb情報を横断検索し、回答に根拠リンクを付けて整理してくれるリサーチ特化型。専用ブラウザのCometなら、いま見ているページについてもその場で質問できます。',
     grad: 'linear-gradient(135deg, #22d3ee 0%, #0e7490 55%, #164e63 100%)',
     color: '#0e7490',
     plan: 'Perplexity Pro',
     priceJpy: 3300,
     isEstimate: true,
-    priceNote: '$20＋税の目安（月払い条件・為替で変動、公式要確認）',
+    priceNote: '月$20＋税の円換算（為替で変動）',
+    checkedAt: '2026-12-02',
     officialUrl: 'https://www.perplexity.ai/hub/pricing',
     prompt: '国内の生成AI導入事例を、信頼できる一次情報ソースつきで5件比較して',
     avatars: { male: 'img/partner/perplexity-male.jpg', female: 'img/partner/perplexity-female.jpg' },
@@ -1689,7 +1696,7 @@ const QUESTIONS = [
     tags: ['#アイデア', '#壁打ち', '#構成'],
     ex: '勉強計画・旅行の計画・ブログの構成',
     img: 'img/card/q06.jpg',
-    s: [2, 0, 4, 0, 0, 1, 0]
+    s: [2, 0, 4, 0, 0, 0, 0]
   },
   {
     id: 7,
@@ -1698,7 +1705,7 @@ const QUESTIONS = [
     tags: ['#リサーチ', '#出典', '#比較'],
     ex: '業界ニュースや技術トレンドの下調べ',
     img: 'img/card/q07.jpg',
-    s: [0, 1, 0, 1, 0, 0, 5]
+    s: [0, 0, 0, 1, 0, 0, 5]
   },
   {
     id: 8,
@@ -1707,7 +1714,7 @@ const QUESTIONS = [
     tags: ['#コード', '#プログラミング', '#学習'],
     ex: '学習中のコード、公開されているサンプル',
     img: 'img/card/q08.jpg',
-    s: [0, 0, 2, 0, 3, 3, 0]
+    s: [0, 0, 2, 0, 4, 2, 0]
   },
   {
     id: 9,
@@ -1716,7 +1723,7 @@ const QUESTIONS = [
     tags: ['#Windows', '#ブラウザ', '#ページ要約'],
     ex: 'ニュース記事の要約、英語のページの読み解き',
     img: 'img/card/q09.jpg',
-    s: [0, 0, 0, 3, 0, 0, 4]
+    s: [0, 0, 0, 3, 0, 0, 5]
   },
   {
     id: 10,
@@ -1725,28 +1732,37 @@ const QUESTIONS = [
     tags: ['#CSV', '#グラフ', '#集計'],
     ex: '家計簿、公開されている統計データ',
     img: 'img/card/q10.jpg',
-    s: [3, 0, 0, 2, 0, 1, 1]
+    s: [3, 0, 0, 2, 0, 1, 0]
   },
   {
     id: 11,
+    name: '見ながら手直し',
+    say: '作っている画面のプレビューを見ながら、「ここをこう直して」とAIに頼んで仕上げたい',
+    tags: ['#Webページ', '#プレビュー', '#デザイン調整'],
+    ex: '趣味のサイトや、学習用ミニアプリの見た目',
+    img: 'img/card/q15.jpg',
+    s: [0, 0, 0, 0, 2, 4, 0]
+  },
+  {
+    id: 12,
     name: '話して・聴いて整理',
     say: 'キーボードだけでなく、声で話したりラジオ感覚で聴いたりして理解したい',
     tags: ['#音声', '#ラジオ解説', '#移動中'],
     ex: '移動中の勉強、資料の音声サマリー',
     img: 'img/card/q11.jpg',
-    s: [3, 2, 0, 0, 0, 0, 0]
+    s: [3, 3, 0, 0, 0, 0, 0]
   },
   {
-    id: 12,
+    id: 13,
     name: '定番がいい',
     say: '迷ったら、いちばん使われている定番から始めたい',
     tags: ['#王道', '#情報が多い', '#周りに聞ける'],
     ex: '使い方を調べやすい・周りに聞ける',
     img: 'img/card/q12.jpg',
-    s: [3, 0, 0, 0, 2, 0, 1]
+    s: [3, 0, 0, 0, 2, 0, 0]
   },
   {
-    id: 13,
+    id: 14,
     name: 'エディタでコード補完',
     say: 'VS Codeなどの開発エディタ上で、タイピング中にコードを自動補完してほしい',
     tags: ['#VSCode', '#補完', '#開発効率'],
@@ -1755,15 +1771,16 @@ const QUESTIONS = [
     s: [0, 0, 0, 0, 5, 2, 0]
   },
   {
-    id: 14,
+    id: 15,
     name: 'アプリごと一気に開発',
     say: 'AIに要件を伝えて、複数ファイルにまたがるアプリやツールを一気に組み上げたい',
     tags: ['#AIエージェント', '#プロトタイプ', '#複数ファイル'],
     ex: 'Webツールの試作、既存コードの大規模リファクタ',
     img: 'img/card/q14.jpg',
-    s: [0, 0, 0, 0, 2, 5, 0]
+    s: [0, 0, 0, 0, 0, 4, 0]
   }
 ];
+
 const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SWIPE_DIST = 100;      // これ以上引っぱったら確定
 const FLICK_SPEED = 0.55;    // px/ms。これより速く払ったら短くても確定
@@ -2035,7 +2052,7 @@ function openProfileModal(svIdx) {
           <span class="plan-name">${sv.plan}</span>
           <span class="plan-yen">${priceLabel(sv)}<small> / 月</small></span>
         </div>
-        <div class="plan-note">${sv.priceNote}</div>
+        <div class="plan-note">${sv.priceNote}／${sv.checkedAt.replace(/-/g, '/')} 時点</div>
         <div class="prompt-actions">
           <a class="official-link" href="${sv.officialUrl}" target="_blank" rel="noopener noreferrer">公式プランを見る ↗</a>
           <button type="button" class="copy-btn" id="modal-copy-btn">おすすめ質問をコピー</button>
@@ -2547,7 +2564,7 @@ function renderResult() {
               <span class="plan-name">${sv.plan}</span>
               <span class="plan-yen">${priceLabel(sv)}<small> / 月</small></span>
             </div>
-            <div class="plan-note">${sv.priceNote}</div>
+            <div class="plan-note">${sv.priceNote}／${sv.checkedAt.replace(/-/g, '/')} 時点</div>
             <div class="budget-bar"><div class="budget-fill ${over ? 'over' : ''}" style="--w: ${budgetPct}%"></div></div>
             <div class="budget-meta ${over ? 'over' : ''}">
               <span>${over ? '補助の上限を超えます' : '補助の上限内に収まります'}</span>
@@ -2660,6 +2677,7 @@ function observeReveals(root) {
 
 // ===== INIT & EVENTS =====
 initTheme();
+document.querySelectorAll('[data-qcount]').forEach(el => { el.textContent = QUESTIONS.length; });
 renderSelfFaces();
 history.replaceState({ screen: 'self' }, '');
 
