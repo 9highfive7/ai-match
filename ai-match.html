@@ -534,6 +534,7 @@ html.has-vt .screen.active { animation: none; }
 .cta-btn:active { transform: scale(0.98); }
 
 .start-note { text-align: center; font-size: 11.5px; color: var(--muted); }
+.pattern-note { text-align: center; font-size: 12px; color: var(--beni); font-weight: 700; }
 
 /* ===== QUIZ ===== */
 #screen-quiz { position: relative; }
@@ -1461,6 +1462,7 @@ html.has-vt .screen.active { animation: none; }
       </div>
 
       <button type="button" class="cta-btn" id="btn-start">診断をはじめる<svg class="i"><use href="#i-arrow"/></svg></button>
+      <p class="pattern-note" id="pattern-note"></p>
       <p class="start-note">全<span data-qcount>15</span>問・約1分 ／ 回答はどこにも送信・保存されません</p>
     </div>
   </section>
@@ -1642,6 +1644,11 @@ const SERVICES = [
     mixGender: 'male'
   }
 ];
+const PATTERN_NAMES = { p1: 'スタンダード版', p2: '日本人統一版', p3: '爽やかカジュアル版', p4: '大人スマート版', p5: '外国人版' };
+const AVATAR_PATTERN = 'p' + (1 + Math.floor(Math.random() * 5));
+SERVICES.forEach(sv => { ['male', 'female'].forEach(g => { sv.avatars[g] = sv.avatars[g].replace(/\.jpg$/, '-' + AVATAR_PATTERN + '.jpg'); }); });
+const patternNoteEl = document.getElementById('pattern-note');
+if (patternNoteEl) patternNoteEl.textContent = '♥ 今回の運命の世界線は『' + PATTERN_NAMES[AVATAR_PATTERN] + '』のパートナーたちです';
 
 const QUESTIONS = [
   {
