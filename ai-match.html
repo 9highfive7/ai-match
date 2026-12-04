@@ -116,22 +116,6 @@ svg.i { width: 1em; height: 1em; display: block; }
 
 .top-actions { display: flex; align-items: center; gap: 8px; }
 
-.like-pill {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  background: var(--beni-soft);
-  color: var(--beni);
-  font-weight: 900;
-  font-size: 13px;
-  padding: 5px 11px;
-  border-radius: 999px;
-}
-
-.like-pill svg { width: 13px; height: 13px; }
-.like-pill.pop { animation: pop 0.4s var(--ease-spring); }
-.wrap[data-screen="quiz"] .like-pill { display: inline-flex; }
-
 .icon-btn {
   width: 38px;
   height: 38px;
@@ -712,7 +696,7 @@ html.has-vt .screen.active { animation: none; }
 
 .photo {
   position: relative;
-  flex: 0 0 54%;
+  flex: 0 0 40%;
   overflow: hidden;
   background: #221a1e;
 }
@@ -728,6 +712,18 @@ html.has-vt .screen.active { animation: none; }
 }
 
 .card.dragging .photo img { transition: none; }
+
+/* 二択：左右の答えの写真を並べる */
+.split { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: #221a1e; }
+.half { position: relative; overflow: hidden; transition: filter 0.2s ease; }
+.card.front .half-a { filter: brightness(calc(1 - max(0, var(--tilt)) * 0.55)); }
+.card.front .half-b { filter: brightness(calc(1 - max(0, calc(var(--tilt) * -1)) * 0.55)); }
+.vs {
+  position: absolute; left: 50%; top: 46%; z-index: 3; transform: translate(-50%, -50%);
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); color: var(--beni); font-family: 'Dela Gothic One', sans-serif; font-size: 14px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
 
 .photo::after {
   content: '';
@@ -792,8 +788,9 @@ html.has-vt .screen.active { animation: none; }
   background: rgba(0, 0, 0, 0.18);
 }
 
-.stamp.yes { left: 16px; color: #34d399; border-color: #34d399; transform: rotate(-14deg) scale(calc(1.3 - var(--s, 0) * 0.3)); }
-.stamp.no { right: 16px; color: #fb7185; border-color: #fb7185; transform: rotate(14deg) scale(calc(1.3 - var(--s, 0) * 0.3)); }
+.stamp { font-size: 19px; max-width: 46%; line-height: 1.25; text-align: center; }
+.stamp.pick-b { left: 16px; color: #ff8fa8; border-color: #ff8fa8; transform: rotate(-14deg) scale(calc(1.3 - var(--s, 0) * 0.3)); }
+.stamp.pick-a { right: 16px; color: #ff8fa8; border-color: #ff8fa8; transform: rotate(14deg) scale(calc(1.3 - var(--s, 0) * 0.3)); }
 
 .bio {
   flex: 1;
@@ -805,6 +802,20 @@ html.has-vt .screen.active { animation: none; }
 }
 
 .q-say { font-size: 16.5px; font-weight: 900; line-height: 1.5; }
+
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; min-height: 0; }
+.opt {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0; cursor: pointer;
+  background: var(--surface-soft); border: 2px solid transparent; border-radius: 14px; padding: 9px 11px 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.opt-dir { font-size: 10.5px; font-weight: 900; color: var(--muted); }
+.opt-b .opt-dir { align-self: flex-end; }
+.opt b { font-family: 'Dela Gothic One', sans-serif; font-weight: 400; font-size: 17px; line-height: 1.25; }
+.opt-tx { font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+.opt-ex { margin-top: auto; padding-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+.opt.hot { border-color: var(--beni); background: var(--beni-soft); }
+.opt.hot .opt-dir { color: var(--beni); }
 
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -828,7 +839,7 @@ html.has-vt .screen.active { animation: none; }
 
 .q-ex strong { color: var(--ink); font-weight: 900; margin-right: 4px; }
 
-.btnrow { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 22px; }
+.btnrow { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 .act-btn {
   border-radius: 50%;
@@ -843,6 +854,26 @@ html.has-vt .screen.active { animation: none; }
 .act-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
 
 .act-undo { width: 48px; height: 48px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 20px; }
+
+.act-pick {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 58px;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 900;
+}
+.act-pick .i { width: 18px; height: 18px; flex-shrink: 0; color: var(--beni); }
+.act-pick .i.flip { transform: scaleX(-1); }
+.act-lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-a { transform: scale(calc(1 + max(0, calc(var(--tilt) * -1)) * 0.06)); }
+.act-b { transform: scale(calc(1 + max(0, var(--tilt)) * 0.06)); }
+.act-pick:active:not(:disabled) { transform: scale(0.95); border-color: var(--beni); background: var(--beni-soft); }
 
 .act-no {
   width: 66px;
@@ -1135,6 +1166,7 @@ html.has-vt .screen.active { animation: none; }
 
 .reason-thumb { width: 42px; height: 32px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
 .reason-title { flex: 1; font-weight: 700; }
+.reason-q { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; }
 .reason-pt { font-size: 11.5px; font-weight: 900; color: var(--beni); background: var(--beni-soft); padding: 2px 8px; border-radius: 999px; }
 
 .price-box, .prompt-box { border-top: 1px solid var(--line); padding-top: 14px; }
@@ -1159,7 +1191,7 @@ html.has-vt .screen.active { animation: none; }
 .reveal.in .budget-fill { width: var(--w); }
 
 .budget-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--ok); }
-.budget-meta.over { color: var(--beni); }
+.budget-meta .self-pay { color: var(--ink); }
 
 .rules { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .rule-chip { font-size: 11px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); padding: 3px 9px; border-radius: 999px; }
@@ -1398,7 +1430,6 @@ html.has-vt .screen.active { animation: none; }
   <header class="topbar">
     <button type="button" class="brand" id="brand" aria-label="最初の画面に戻る">AIマッチ <span class="heart">♥</span></button>
     <div class="top-actions">
-      <div class="like-pill" id="like-pill"><svg class="i"><use href="#i-heart"/></svg><span id="like-count">0</span></div>
       <button type="button" class="icon-btn" id="theme-toggle" aria-label="明るさを切り替える">
         <svg class="i moon"><use href="#i-moon"/></svg><svg class="i sun"><use href="#i-sun"/></svg>
       </button>
@@ -1437,7 +1468,7 @@ html.has-vt .screen.active { animation: none; }
     <div class="start-body">
       <div class="hero-head">
         <h1 class="hero-title">AIマッチ<span>診断</span></h1>
-        <p class="hero-lead"><span data-qcount>15</span>枚のカードをスワイプするだけ。<br>あなたと相性のいいAIパートナーが見つかります。</p>
+        <p class="hero-lead"><span data-qcount>15</span>枚の「どっち派？」カードを、近いほうへスワイプするだけ。<br>あなたと相性のいいAIパートナーが見つかります。</p>
       </div>
 
       <div class="lineup">
@@ -1453,7 +1484,7 @@ html.has-vt .screen.active { animation: none; }
       <div class="brief">
         <div class="brief-row">
           <span class="brief-dot">¥</span>
-          <div><strong>会社補助は月5,000円まで</strong>（月払いのみ対象・毎月請求書を提出）</div>
+          <div><strong>会社補助は料金の50%</strong>（1サービスにつき月5,000円まで・月払いのみ対象・毎月請求書を提出）</div>
         </div>
         <div class="brief-row">
           <span class="brief-dot">!</span>
@@ -1477,12 +1508,11 @@ html.has-vt .screen.active { animation: none; }
       <div class="deck" id="deck"></div>
       <div class="btnrow">
         <button type="button" class="act-btn act-undo" id="btn-undo" aria-label="1枚戻る"><svg class="i"><use href="#i-undo"/></svg></button>
-        <button type="button" class="act-btn act-no" id="btn-no" aria-label="ちがうかも"><svg class="i"><use href="#i-x"/></svg></button>
-        <button type="button" class="act-btn act-yes" id="btn-yes" aria-label="わかる！"><svg class="i"><use href="#i-heart"/></svg></button>
+        <button type="button" class="act-btn act-pick act-a" id="btn-a"><svg class="i flip"><use href="#i-arrow"/></svg><span class="act-lb" id="btn-a-lb"></span></button>
+        <button type="button" class="act-btn act-pick act-b" id="btn-b"><span class="act-lb" id="btn-b-lb"></span><svg class="i"><use href="#i-arrow"/></svg></button>
       </div>
       <div class="act-labels">
-        <span>ちがうかも<span class="kbd-hint"> (←)</span></span>
-        <span>わかる！<span class="kbd-hint"> (→)</span></span>
+        <span>近いほうを選んでください。ぴったりでなくてもOK<span class="kbd-hint">（← → キーでも選べます）</span></span>
       </div>
       <p class="sr-only" id="quiz-live" aria-live="polite"></p>
     </main>
@@ -1507,7 +1537,14 @@ html.has-vt .screen.active { animation: none; }
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const SUBSIDY = 5000;
+const SUBSIDY_RATE = 0.5;   // 契約料金の50%を補助
+const SUBSIDY_CAP = 5000;   // 1サービスにつき月5,000円まで
+
+// 補助 = 料金の50%（円未満切り捨て）、ただし月5,000円まで。自己負担 = 料金 − 補助
+function subsidyOf(sv) {
+  const sub = Math.min(Math.floor(sv.priceJpy * SUBSIDY_RATE), SUBSIDY_CAP);
+  return { sub, self: sv.priceJpy - sub, pct: sv.priceJpy > 0 ? Math.round(sub / sv.priceJpy * 100) : 0, capped: sub === SUBSIDY_CAP };
+}
 
 const SERVICES = [
   {
@@ -1650,141 +1687,103 @@ SERVICES.forEach(sv => { ['male', 'female'].forEach(g => { sv.avatars[g] = sv.av
 const patternNoteEl = document.getElementById('pattern-note');
 if (patternNoteEl) patternNoteEl.textContent = '♥ 今回の運命の世界線は『' + PATTERN_NAMES[AVATAR_PATTERN] + '』のパートナーたちです';
 
+// 二択カード：左（a）か右（b）を選ぶ。配点 s の順は SERVICES と同じ
+// [ChatGPT, Gemini, Claude, Microsoft Copilot, GitHub Copilot, Cursor, Perplexity]
+// 設計（spec-v2.md §3-3）：一般向け5サービスは各4枚・3点、開発向け2サービスは各3枚・4点で登場し、
+// 補助の1点を各サービス2つずつ置いて、どのサービスも取れる最高点を14点にそろえる。得意な答えは左右に半々。
+// 写真は既存の img/card/ を答えごとに使う（左右で2枚並べる）。
+// 配点を変えたら node tools/simulate-scores.js で、単独マッチ率の差と1位・2位の差を確認すること
 const QUESTIONS = [
   {
     id: 1,
-    name: '文面の仕上げ',
-    say: '書いた文章を、読み手に合わせた自然な日本語に整えたい',
-    tags: ['#文章', '#言い回し', '#敬語'],
-    ex: '自己紹介文・お礼状・ブログの言い回し',
-    img: 'img/card/q01.jpg',
-    s: [1, 0, 4, 1, 0, 0, 0]
+    name: '選ぶ決め手',
+    say: 'サブスクを選ぶなら、決め手は？',
+    a: { label: '定番', text: 'いちばん使われている安心感', ex: '使い方を調べやすい・周りに聞ける', img: 'img/card/q12.jpg', s: [3, 0, 0, 0, 0, 0, 0] },
+    b: { label: 'Google連携', text: 'Gmail・ドライブ・カレンダーとつながる', ex: '私用メールの整理、予定の確認', img: 'img/card/q02.jpg', s: [0, 3, 0, 0, 0, 0, 0] }
   },
   {
     id: 2,
-    name: 'Google派',
-    say: 'スマホも私生活もGoogle中心。Gmailやドライブ、カレンダーとAIをつなげたい',
-    tags: ['#Google連携', '#ドライブ', '#カレンダー'],
-    ex: '私用メールの整理、ファイル探し、予定の確認',
-    img: 'img/card/q02.jpg',
-    s: [0, 4, 0, 0, 0, 0, 0]
+    name: '最初に頼むこと',
+    say: 'AIに最初に頼むなら？',
+    a: { label: '考えの整理', text: 'まとまらないアイデアを、対話で形に', ex: '勉強計画・旅行の計画・ブログの構成', img: 'img/card/q06.jpg', s: [0, 0, 3, 0, 0, 0, 0] },
+    b: { label: '調べもの', text: '出典リンクつきで、最新情報を集める', ex: 'ニュースや技術トレンドの下調べ', img: 'img/card/q07.jpg', s: [0, 1, 0, 0, 0, 0, 3] }
   },
   {
     id: 3,
-    name: '画像のたたき台',
-    say: 'イラストやバナーを、文章で指示して作ってみたい',
-    tags: ['#イラスト', '#バナー', '#イメージ'],
-    ex: '趣味のイベント告知、ブログのアイキャッチ',
-    img: 'img/card/q03.jpg',
-    s: [2, 3, 0, 1, 0, 0, 0]
+    name: 'パソコンでの作業',
+    say: 'パソコンで手伝ってほしいのは？',
+    a: { label: 'Officeの作業', text: 'Word・Excel・PowerPointの中で', ex: 'お知らせ文、家計簿の表、勉強会のスライド', img: 'img/card/q05.jpg', s: [0, 0, 0, 3, 0, 0, 0] },
+    b: { label: 'コードを書く', text: 'エディタで、打つそばから補完', ex: '個人開発、学習用のスクリプト', img: 'img/card/q13.jpg', s: [0, 0, 0, 0, 4, 1, 0] }
   },
   {
     id: 4,
-    name: '長い資料の読解',
-    say: '長いPDFや複数の資料を読ませて、要点と「どこに書いてあるか」まで確かめたい',
-    tags: ['#PDF', '#要約', '#根拠'],
-    ex: '公開されている白書・論文・取扱説明書',
-    img: 'img/card/q04.jpg',
-    s: [0, 3, 3, 0, 0, 0, 2]
+    name: '読ませたいもの',
+    say: 'AIに読ませたいのは？',
+    a: { label: '動画・音声', text: 'YouTubeや音声解説で、ざっくり理解', ex: '動画の要点、資料をラジオ風に聴く', img: 'img/card/q11.jpg', s: [1, 3, 0, 0, 0, 0, 0] },
+    b: { label: '長い資料', text: 'PDFを丸ごと、根拠の場所まで', ex: '公開されている白書・論文・取扱説明書', img: 'img/card/q04.jpg', s: [0, 0, 3, 0, 0, 0, 1] }
   },
   {
     id: 5,
-    name: 'Office派',
-    say: 'WordやExcel、PowerPointの画面の中で、AIに下書きや表づくりを手伝ってほしい',
-    tags: ['#Word', '#Excel', '#PowerPoint'],
-    ex: '趣味の会のお知らせ、家計簿の表、勉強会のスライド',
-    img: 'img/card/q05.jpg',
-    s: [0, 0, 0, 5, 0, 0, 0]
+    name: '渡したいもの',
+    say: 'AIに渡すなら、どっち？',
+    a: { label: '表データ', text: 'グラフや集計にしてほしい', ex: '家計簿、公開されている統計データ', img: 'img/card/q10.jpg', s: [3, 0, 0, 1, 0, 0, 0] },
+    b: { label: '自分の文章', text: '伝わる日本語に整えてほしい', ex: '自己紹介文・お礼状・ブログ', img: 'img/card/q01.jpg', s: [0, 0, 3, 0, 0, 0, 0] }
   },
   {
     id: 6,
-    name: 'アイデアの壁打ち',
-    say: 'まとまっていないアイデアを、対話しながら形にしたい',
-    tags: ['#アイデア', '#壁打ち', '#構成'],
-    ex: '勉強計画・旅行の計画・ブログの構成',
-    img: 'img/card/q06.jpg',
-    s: [2, 0, 4, 0, 0, 0, 0]
+    name: '作りたいもの',
+    say: 'AIと作りたいのは？',
+    a: { label: '動くもの', text: 'Webページや小さなツールを、まるごと', ex: '趣味のサイト、学習用のミニアプリ', img: 'img/card/q14.jpg', s: [0, 0, 0, 0, 1, 4, 0] },
+    b: { label: '画像', text: 'イラストやバナーを、文章の指示で', ex: 'イベントの告知、ブログのアイキャッチ', img: 'img/card/q03.jpg', s: [3, 1, 0, 0, 0, 0, 0] }
   },
   {
     id: 7,
-    name: '調べものの入口',
-    say: 'Webの最新情報を出典リンクつきで見比べて、調査のたたき台がほしい',
-    tags: ['#リサーチ', '#出典', '#比較'],
-    ex: '業界ニュースや技術トレンドの下調べ',
-    img: 'img/card/q07.jpg',
-    s: [0, 0, 0, 1, 0, 0, 5]
+    name: 'ふだんの道具',
+    say: 'ふだんの道具に近いのは？',
+    a: { label: 'Google系', text: 'Gmail・ドライブ・Android', ex: 'Chromeで検索、写真はGoogleフォト', img: 'img/card/q02.jpg', s: [0, 3, 0, 0, 0, 0, 0] },
+    b: { label: 'Microsoft系', text: 'Outlook・OneDrive・Windows', ex: 'Edgeで検索、ファイルはOneDrive', img: 'img/card/q09.jpg', s: [0, 0, 0, 3, 0, 0, 0] }
   },
   {
     id: 8,
-    name: 'コードの読み解き',
-    say: 'コードの意図を説明してもらい、直し方と理由を教わりたい',
-    tags: ['#コード', '#プログラミング', '#学習'],
-    ex: '学習中のコード、公開されているサンプル',
-    img: 'img/card/q08.jpg',
-    s: [0, 0, 2, 0, 4, 2, 0]
+    name: '調べたあと',
+    say: '調べものをしたら、次は？',
+    a: { label: '裏を取る', text: '情報の出どころを1つずつ確かめる', ex: '比較記事やランキングの裏取り', img: 'img/card/q04.jpg', s: [0, 0, 0, 0, 0, 0, 3] },
+    b: { label: '資料にする', text: 'WordやPowerPointにまとめる', ex: '勉強会の資料、趣味の会の報告', img: 'img/card/q05.jpg', s: [0, 0, 1, 3, 0, 0, 0] }
   },
   {
     id: 9,
-    name: '見ている画面で質問',
-    say: 'パソコンやブラウザで、いま見ているページについてその場でAIに聞きたい',
-    tags: ['#Windows', '#ブラウザ', '#ページ要約'],
-    ex: 'ニュース記事の要約、英語のページの読み解き',
-    img: 'img/card/q09.jpg',
-    s: [0, 0, 0, 3, 0, 0, 5]
+    name: '教わりたいこと',
+    say: 'AIに教わるなら？',
+    a: { label: '文章のコツ', text: '伝わる書き方を添削してもらう', ex: 'ブログやお礼状の言い回し', img: 'img/card/q01.jpg', s: [0, 0, 3, 0, 0, 0, 0] },
+    b: { label: 'コードのコツ', text: 'コードの意味と、直し方の理由', ex: '学習中のコード、公開されているサンプル', img: 'img/card/q08.jpg', s: [0, 0, 0, 0, 4, 1, 0] }
   },
   {
     id: 10,
-    name: '表データの分析',
-    say: 'CSVや表データから、傾向やグラフのたたき台を作りたい',
-    tags: ['#CSV', '#グラフ', '#集計'],
-    ex: '家計簿、公開されている統計データ',
-    img: 'img/card/q10.jpg',
-    s: [3, 0, 0, 2, 0, 1, 0]
+    name: 'ちょっと頼むなら',
+    say: 'ちょっと頼むなら、どっち？',
+    a: { label: 'ページの要約', text: 'いま開いているページを、その場で要約', ex: 'ニュース記事、英語のページ', img: 'img/card/q09.jpg', s: [0, 0, 0, 1, 0, 0, 3] },
+    b: { label: '写真の手直し', text: '写真やイラストを、言葉で編集', ex: '趣味の写真の背景を変える', img: 'img/card/q03.jpg', s: [1, 3, 0, 0, 0, 0, 0] }
   },
   {
     id: 11,
-    name: '見ながら手直し',
-    say: '作っている画面のプレビューを見ながら、「ここをこう直して」とAIに頼んで仕上げたい',
-    tags: ['#Webページ', '#プレビュー', '#デザイン調整'],
-    ex: '趣味のサイトや、学習用ミニアプリの見た目',
-    img: 'img/card/q15.jpg',
-    s: [0, 0, 0, 0, 2, 4, 0]
+    name: 'コードとのつきあい方',
+    say: 'コードを書くなら？（書かない人は、近いほうでOK）',
+    a: { label: '自分で書く', text: '自分で書いて、補完や解説を頼む', ex: '学習中のコード、個人開発', img: 'img/card/q08.jpg', s: [0, 0, 0, 0, 4, 0, 0] },
+    b: { label: 'AIに任せる', text: '要件を伝えて、AIに組み上げてもらう', ex: 'Webツールの試作、複数ファイルの修正', img: 'img/card/q14.jpg', s: [0, 0, 1, 0, 0, 4, 0] }
   },
   {
     id: 12,
-    name: '話して・聴いて整理',
-    say: 'キーボードだけでなく、声で話したりラジオ感覚で聴いたりして理解したい',
-    tags: ['#音声', '#ラジオ解説', '#移動中'],
-    ex: '移動中の勉強、資料の音声サマリー',
-    img: 'img/card/q11.jpg',
-    s: [3, 3, 0, 0, 0, 0, 0]
+    name: '手伝ってほしいこと',
+    say: 'AIに手伝ってほしいのは？',
+    a: { label: 'Excelの表', text: '関数や表づくりのコツ', ex: '家計簿の集計、関数の組み合わせ', img: 'img/card/q10.jpg', s: [0, 0, 0, 3, 0, 0, 0] },
+    b: { label: '声で相談', text: 'おしゃべりしながら考えを整理', ex: '移動中や家事の合間に', img: 'img/card/q11.jpg', s: [3, 0, 0, 0, 0, 0, 1] }
   },
   {
     id: 13,
-    name: '定番がいい',
-    say: '迷ったら、いちばん使われている定番から始めたい',
-    tags: ['#王道', '#情報が多い', '#周りに聞ける'],
-    ex: '使い方を調べやすい・周りに聞ける',
-    img: 'img/card/q12.jpg',
-    s: [3, 0, 0, 0, 2, 0, 0]
-  },
-  {
-    id: 14,
-    name: 'エディタでコード補完',
-    say: 'VS Codeなどの開発エディタ上で、タイピング中にコードを自動補完してほしい',
-    tags: ['#VSCode', '#補完', '#開発効率'],
-    ex: '個人開発、学習用スクリプトの高速実装',
-    img: 'img/card/q13.jpg',
-    s: [0, 0, 0, 0, 5, 2, 0]
-  },
-  {
-    id: 15,
-    name: 'アプリごと一気に開発',
-    say: 'AIに要件を伝えて、複数ファイルにまたがるアプリやツールを一気に組み上げたい',
-    tags: ['#AIエージェント', '#プロトタイプ', '#複数ファイル'],
-    ex: 'Webツールの試作、既存コードの大規模リファクタ',
-    img: 'img/card/q14.jpg',
-    s: [0, 0, 0, 0, 0, 4, 0]
+    name: '気になるサービス',
+    say: '気になるWebサービスを見つけたら？',
+    a: { label: '自分でも作る', text: '画面を見ながら「ここ直して」と作ってみる', ex: '趣味のサイトの見た目づくり', img: 'img/card/q15.jpg', s: [0, 0, 0, 0, 1, 4, 0] },
+    b: { label: '比べて選ぶ', text: '似たサービスを出典つきで比較', ex: '料金や機能の比較表', img: 'img/card/q07.jpg', s: [0, 0, 0, 0, 0, 0, 3] }
   }
 ];
 
@@ -1796,7 +1795,7 @@ const state = {
   screen: 'self',
   self: null,              // 'male' | 'female' | 'none'
   idx: 0,
-  answers: [],             // true = わかる！ / false = ちがうかも
+  answers: [],             // true = 右（b）を選んだ / false = 左（a）を選んだ
   busy: false,
   coverIdx: 0,
   dealt: false
@@ -2063,6 +2062,7 @@ function openProfileModal(svIdx) {
           <span class="plan-yen">${priceLabel(sv)}<small> / 月</small></span>
         </div>
         <div class="plan-note">${sv.priceNote}／${sv.checkedAt.replace(/-/g, '/')} 時点</div>
+        <div class="plan-note">会社補助 ${sv.isEstimate ? '約' : ''}${subsidyOf(sv).sub.toLocaleString()}円 ／ 自己負担 ${sv.isEstimate ? '約' : ''}${subsidyOf(sv).self.toLocaleString()}円（料金の50%を補助・月5,000円まで）</div>
         <div class="prompt-actions">
           <a class="official-link" href="${sv.officialUrl}" target="_blank" rel="noopener noreferrer">公式プランを見る ↗</a>
           <button type="button" class="copy-btn" id="modal-copy-btn">おすすめ質問をコピー</button>
@@ -2094,10 +2094,16 @@ function bindSheen(el) {
 }
 
 // ===== QUIZ: LIVE RANKING =====
+// i 問目で選んだ答え（answers[i]: true = 右の b、false = 左の a）
+function picked(i) { return state.answers[i] ? QUESTIONS[i].b : QUESTIONS[i].a; }
+
+// そのAIが取れる最高点（各カードで、そのAIに点が多いほうを選んだ場合の合計）
+const POSSIBLE = SERVICES.map((_, k) => QUESTIONS.reduce((sum, q) => sum + Math.max(q.a.s[k], q.b.s[k]), 0));
+
 function currentScores() {
   const scores = SERVICES.map(() => 0);
-  QUESTIONS.forEach((q, i) => {
-    if (state.answers[i]) q.s.forEach((pt, k) => { scores[k] += pt; });
+  state.answers.forEach((_, i) => {
+    picked(i).s.forEach((pt, k) => { scores[k] += pt; });
   });
   return scores;
 }
@@ -2137,25 +2143,26 @@ function updateLive(animate) {
   });
   const leaders = SERVICES.filter((_, k) => max > 0 && scores[k] === max).map(sv => sv.name);
   $('live-leader').innerHTML = leaders.length === 0
-    ? '「わかる！」で相性が動きます'
+    ? 'スワイプで相性が動きます'
     : leaders.length === 1 ? `トップは <b>${leaders[0]}</b>` : `<b>${leaders.length}名</b>が並んでいます`;
 }
 
-// ドラッグ中に「右に払ったら点が入るAI」を浮かせて見せる
+// ドラッグ中に「その向きに払ったら点が入るAI」を浮かせて見せる（ratio > 0 = 右の b、< 0 = 左の a）
 function previewLive(ratio) {
   const q = QUESTIONS[state.idx];
   if (!q) return;
-  const p = Math.max(0, ratio);
+  const o = ratio >= 0 ? q.b : q.a;
+  const p = Math.abs(ratio);
   [...$('live-row').children].forEach(el => {
-    const pt = q.s[Number(el.dataset.k)];
-    el.style.setProperty('--p', pt > 0 ? p.toFixed(3) : '0');
+    const pt = o.s[Number(el.dataset.k)];
+    el.style.setProperty('--p', pt > 0 && p > 0 ? p.toFixed(3) : '0');
     if (pt > 0) el.querySelector('.live-plus').textContent = '+' + pt;
   });
 }
 
-function bumpLive(q) {
+function bumpLive(o) {
   [...$('live-row').children].forEach(el => {
-    const pt = q.s[Number(el.dataset.k)];
+    const pt = o.s[Number(el.dataset.k)];
     el.style.setProperty('--p', '0');
     if (pt > 0) {
       el.querySelector('.live-plus').textContent = '+' + pt;
@@ -2171,6 +2178,16 @@ function setTilt(v) {
   document.documentElement.style.setProperty('--tilt', v.toFixed(3));
 }
 
+function optHtml(o, side) {
+  return `
+    <div class="opt opt-${side}">
+      <span class="opt-dir">${side === 'a' ? '← 左' : '右 →'}</span>
+      <b>${o.label}</b>
+      <span class="opt-tx">${o.text}</span>
+      <span class="opt-ex">${o.ex}</span>
+    </div>`;
+}
+
 function buildCardEl(q, depth) {
   const div = document.createElement('div');
   div.className = 'card ' + (depth === 0 ? 'front' : 'back');
@@ -2182,19 +2199,22 @@ function buildCardEl(q, depth) {
   }).join('');
   div.innerHTML = `
     <div class="photo">
+      <div class="split">
+        <div class="half half-a"><img src="${q.a.img}" alt="" decoding="async" draggable="false"></div>
+        <div class="half half-b"><img src="${q.b.img}" alt="" decoding="async" draggable="false"></div>
+      </div>
       <div class="prog-bars">${segs}</div>
-      <img src="${q.img}" alt="" decoding="async" draggable="false">
-      <div class="stamp yes">わかる！</div>
-      <div class="stamp no">ちがうかも</div>
+      <span class="vs" aria-hidden="true">VS</span>
+      <div class="stamp pick-a">${q.a.label}</div>
+      <div class="stamp pick-b">${q.b.label}</div>
       <div class="photo-meta">
-        <div class="q-num">Q${q.id} / ${QUESTIONS.length}</div>
+        <div class="q-num">Q${q.id} / ${QUESTIONS.length} ・ どっち派？</div>
         <div class="q-title">${q.name}</div>
       </div>
     </div>
     <div class="bio">
       <div class="q-say">${q.say}</div>
-      <div class="tags">${q.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
-      <div class="q-ex"><strong>たとえば</strong>${q.ex}</div>
+      <div class="opts">${optHtml(q.a, 'a')}${optHtml(q.b, 'b')}</div>
     </div>
   `;
   return div;
@@ -2203,7 +2223,6 @@ function buildCardEl(q, depth) {
 function renderDeck(enterFrom) {
   const deck = $('deck');
   deck.innerHTML = '';
-  $('like-count').textContent = state.answers.filter(Boolean).length;
   $('btn-undo').disabled = state.idx === 0;
   setTilt(0);
 
@@ -2228,25 +2247,33 @@ function renderDeck(enterFrom) {
     }
   }
   const q = QUESTIONS[state.idx];
-  $('quiz-live').textContent = `質問${q.id}／${QUESTIONS.length}：${q.name}。${q.say}`;
+  $('quiz-live').textContent = `質問${q.id}／${QUESTIONS.length}：${q.say}　左：${q.a.label}、${q.a.text}。右：${q.b.label}、${q.b.text}`;
+  $('btn-a-lb').textContent = q.a.label;
+  $('btn-b-lb').textContent = q.b.label;
+  $('btn-a').setAttribute('aria-label', `左：${q.a.label}（${q.a.text}）`);
+  $('btn-b').setAttribute('aria-label', `右：${q.b.label}（${q.b.text}）`);
 }
 
 function bindSwipe(card) {
   let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, pid = null, grabSign = 1;
   let samples = [];
-  const stampYes = card.querySelector('.stamp.yes');
-  const stampNo = card.querySelector('.stamp.no');
-  const img = card.querySelector('.photo img');
+  const stampB = card.querySelector('.stamp.pick-b');
+  const stampA = card.querySelector('.stamp.pick-a');
+  const optA = card.querySelector('.opt-a');
+  const optB = card.querySelector('.opt-b');
+  const imgs = [...card.querySelectorAll('.photo img')];
 
   const paint = () => {
     const rot = dx * 0.06 * grabSign;
     card.style.transform = `translate3d(${dx}px, ${dy * 0.3}px, 0) rotate(${rot}deg)`;
     const ratio = Math.max(-1, Math.min(1, dx / SWIPE_DIST));
-    stampYes.style.opacity = Math.max(0, ratio);
-    stampNo.style.opacity = Math.max(0, -ratio);
-    stampYes.style.setProperty('--s', Math.max(0, ratio));
-    stampNo.style.setProperty('--s', Math.max(0, -ratio));
-    img.style.setProperty('--px', (-dx * 0.06) + 'px');
+    stampB.style.opacity = Math.max(0, ratio);
+    stampA.style.opacity = Math.max(0, -ratio);
+    stampB.style.setProperty('--s', Math.max(0, ratio));
+    stampA.style.setProperty('--s', Math.max(0, -ratio));
+    optB.classList.toggle('hot', ratio > 0.3);
+    optA.classList.toggle('hot', ratio < -0.3);
+    imgs.forEach(im => im.style.setProperty('--px', (-dx * 0.06) + 'px'));
     setTilt(ratio);
     previewLive(ratio);
   };
@@ -2282,14 +2309,22 @@ function bindSwipe(card) {
     const a = samples[0], b = samples[samples.length - 1];
     const vx = b && a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
     const flick = Math.abs(vx) > FLICK_SPEED && Math.abs(dx) > 30 && Math.sign(vx) === Math.sign(dx);
+    if (e && e.type === 'pointerup' && Math.abs(dx) < 6 && Math.abs(dy) < 6) {
+      // 動かさずに答えの箱をタップ → その答えを選ぶ
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const opt = hit && hit.closest('.opt');
+      if (opt && card.contains(opt)) { commitSwipe(opt.classList.contains('opt-b')); return; }
+    }
     if (Math.abs(dx) > SWIPE_DIST || flick) {
       commitSwipe(dx > 0, { vx, dy });
     } else {
       card.classList.add('spring');
       card.style.transform = '';
-      stampYes.style.opacity = 0;
-      stampNo.style.opacity = 0;
-      img.style.setProperty('--px', '0px');
+      stampA.style.opacity = 0;
+      stampB.style.opacity = 0;
+      optA.classList.remove('hot');
+      optB.classList.remove('hot');
+      imgs.forEach(im => im.style.setProperty('--px', '0px'));
       setTilt(0);
       previewLive(0);
     }
@@ -2299,18 +2334,20 @@ function bindSwipe(card) {
   card.addEventListener('pointercancel', release);
 }
 
-function commitSwipe(isYes, fling) {
+// pickB: true = 右（b）を選んだ、false = 左（a）を選んだ
+function commitSwipe(pickB, fling) {
   if (state.busy || state.screen !== 'quiz' || state.idx >= QUESTIONS.length) return;
   const card = document.querySelector('#deck .card.front');
   if (!card) return;
   state.busy = true;
   const q = QUESTIONS[state.idx];
-  const dir = isYes ? 1 : -1;
+  const dir = pickB ? 1 : -1;
   const speed = fling ? Math.min(2.5, Math.max(1, Math.abs(fling.vx))) : 1;
   const dur = REDUCED ? 1 : Math.round(380 / speed);
 
-  const stamp = card.querySelector(isYes ? '.stamp.yes' : '.stamp.no');
+  const stamp = card.querySelector(pickB ? '.stamp.pick-b' : '.stamp.pick-a');
   stamp.style.opacity = 1;
+  card.querySelector(pickB ? '.opt-b' : '.opt-a').classList.add('hot');
   stamp.style.setProperty('--s', 1);
   card.classList.remove('spring');
   card.style.transition = `transform ${dur}ms cubic-bezier(0.25, 0.8, 0.4, 1), opacity ${dur}ms ease`;
@@ -2323,20 +2360,11 @@ function commitSwipe(isYes, fling) {
     el.style.setProperty('--d', Number(el.style.getPropertyValue('--d')) - 1);
   });
 
-  vibrate(isYes ? 14 : 8);
-  if (isYes) {
-    bumpLive(q);
-    const pill = $('like-pill');
-    pill.classList.remove('pop');
-    void pill.offsetWidth;
-    pill.classList.add('pop');
-  } else {
-    previewLive(0);
-  }
+  vibrate(12);
+  bumpLive(pickB ? q.b : q.a);
 
-  state.answers.push(isYes);
+  state.answers.push(pickB);
   state.idx += 1;
-  $('like-count').textContent = state.answers.filter(Boolean).length;
   updateLive(true);
 
   setTimeout(() => {
@@ -2353,45 +2381,42 @@ function undoSwipe() {
   renderDeck(last ? 1 : -1);
 }
 
-// ===== SCORING（spec-v2.md の判定ロジック）=====
+// ===== SCORING（spec-v2.md §4 の判定ロジック）=====
+// 相性% = そのAIの点 / そのAIが取れる最高点（POSSIBLE。全サービス同じ点数にそろえてある）
 function calcResult() {
-  const scores = SERVICES.map(() => 0);
-  let maxPossible = 0;
-  let likeCount = 0;
-
-  QUESTIONS.forEach((q, i) => {
-    if (state.answers[i]) {
-      likeCount++;
-      maxPossible += Math.max(...q.s);
-      q.s.forEach((pt, svIdx) => { scores[svIdx] += pt; });
-    }
-  });
-
-  const pcts = scores.map(sc => (maxPossible <= 0 ? 60 : Math.round(60 + 39 * (sc / maxPossible))));
+  const scores = currentScores();
+  const pcts = scores.map((sc, k) => (POSSIBLE[k] > 0 ? Math.round(100 * sc / POSSIBLE[k]) : 0));
   const maxScore = Math.max(...scores);
   const topIndices = scores.map((sc, i) => ({ sc, i })).filter(x => x.sc === maxScore).map(x => x.i);
 
   let mode = 'single';
-  if (likeCount <= 1) mode = 'explore';
-  else if (topIndices.length === 2) mode = 'double';
+  if (topIndices.length === 2) mode = 'double';
   else if (topIndices.length === 3) mode = 'triple';
   else if (topIndices.length >= 4) mode = 'all';
 
-  return { scores, pcts, topIndices, mode, likeCount, maxScore };
+  return { scores, pcts, topIndices, mode, maxScore };
+}
+
+// そのAIが得意な答え（配点3以上）が出てくるカードの数と、そのうち得意なほうを選んだ数
+function strongStats(k) {
+  let total = 0, hit = 0;
+  QUESTIONS.forEach((q, i) => {
+    if (q.a.s[k] < 3 && q.b.s[k] < 3) return;
+    total++;
+    if (i < state.answers.length && picked(i).s[k] >= 3) hit++;
+  });
+  return { total, hit };
 }
 
 // ===== MATCH =====
 function finishQuiz() {
   const res = calcResult();
-  const showIds = res.mode === 'explore' ? [0] : res.topIndices;
+  const showIds = res.topIndices;
   const isMulti = showIds.length > 1;
 
   let kicker = "It's a Match!";
   let sub = 'あなたと相性ばっちりのAIパートナーが見つかりました';
-  if (res.mode === 'explore') {
-    kicker = 'まずは気軽に！';
-    sub = '「わかる！」が少なめだったので、定番からご紹介します';
-  } else if (isMulti) {
+  if (isMulti) {
     kicker = `${showIds.length}名と同率マッチ！`;
     sub = 'どれも相性ばっちり。プロフィールを見比べて選べます';
   }
@@ -2411,7 +2436,7 @@ function finishQuiz() {
         ${showIds.map(i => `<div class="bubble-ai ${isMulti ? 'multi' : ''}"><img src="${getAvatar(SERVICES[i])}" alt="${SERVICES[i].name}"></div>`).join('')}
       </div>
     </div>
-    ${res.mode === 'explore' ? '' : `<div class="match-pct">相性 <span id="match-pct">0</span>%</div>`}
+    <div class="match-pct">相性 <span id="match-pct">0</span>%</div>
     <div class="match-names">${showIds.map(i => SERVICES[i].name).join(' × ')}</div>
     <div class="match-quote-box">${quote}</div>
     <button type="button" class="match-cta" id="btn-see-result">プロフィールと補助の目安を見る</button>
@@ -2423,7 +2448,7 @@ function finishQuiz() {
 
   go('match', 'replace');
   vibrate([20, 60, 30]);
-  if (res.mode !== 'explore') setTimeout(() => countUp($('match-pct'), res.pcts[showIds[0]], 900), 800);
+  setTimeout(() => countUp($('match-pct'), res.pcts[showIds[0]], 900), 800);
   setTimeout(startFx, hasVT ? 450 : 50);
 }
 
@@ -2493,7 +2518,7 @@ function radarHtml(res) {
     return [c + Math.cos(a) * r, c + Math.sin(a) * r];
   };
   const ring = (f) => SERVICES.map((_, i) => pt(i, R * f).join(',')).join(' ');
-  const vals = res.scores.map(sc => (res.maxScore > 0 ? sc / res.maxScore : 0));
+  const vals = res.pcts.map(p => p / 100);
   const shape = vals.map((v, i) => pt(i, R * (0.12 + 0.88 * v)).join(',')).join(' ');
   const faces = SERVICES.map((sv, i) => {
     const [x, y] = pt(i, R + 26);
@@ -2515,13 +2540,13 @@ function radarHtml(res) {
 function renderResult() {
   const res = calcResult();
   const body = $('result-body');
-  const primaryIds = res.mode === 'explore' ? [0] : res.topIndices;
+  const primaryIds = res.topIndices;
 
   let headTitle = 'いちばん相性がいいAIパートナー';
-  let headSub = `「わかる！」と答えた ${res.likeCount} 枚のカードから判定しました。`;
-  if (res.mode === 'explore') {
-    headTitle = 'まずは定番の1つから試してみませんか？';
-    headSub = '「わかる！」が少なめだったので、最初に始めやすいChatGPTをおすすめしています。';
+  let headSub = `${QUESTIONS.length}問の「どっち派？」で選んだ答えから判定しました。`;
+  if (primaryIds.length === 1) {
+    const st = strongStats(primaryIds[0]), nm = SERVICES[primaryIds[0]].name;
+    headSub = `${nm} が得意な${st.total}問のうち、${st.hit}問で ${nm} 向きの答えを選びました。`;
   } else if (primaryIds.length > 1) {
     headTitle = `${primaryIds.length}名のAIパートナーが同率トップ！`;
     headSub = 'どれも高相性です。ふだん使っているツールとの相性で選んでみてください。';
@@ -2531,12 +2556,11 @@ function renderResult() {
     const sv = SERVICES[svIdx];
     const pct = res.pcts[svIdx];
     const matchedQs = QUESTIONS
-      .map((q, qi) => ({ q, pt: q.s[svIdx], liked: state.answers[qi] }))
-      .filter(x => x.liked && x.pt > 0)
+      .map((q, qi) => ({ q, o: picked(qi), pt: picked(qi).s[svIdx] }))
+      .filter(x => x.pt > 0)
       .sort((a, b) => b.pt - a.pt);
-    const budgetPct = Math.min(100, Math.round((sv.priceJpy / SUBSIDY) * 100));
-    const remain = SUBSIDY - sv.priceJpy;
-    const over = remain < 0;
+    const cost = subsidyOf(sv);
+    const approx = sv.isEstimate ? '約' : '';
 
     return `
       <article class="prof reveal">
@@ -2544,7 +2568,7 @@ function renderResult() {
           <div class="prof-avatar"><img src="${getAvatar(sv)}" alt="${sv.name}の擬人化キャラクター"></div>
           <div class="prof-hero-info">
             <div class="prof-badges">
-              <span class="badge-rank">${res.mode === 'explore' ? 'おすすめ定番' : 'ベストマッチ'}</span>
+              <span class="badge-rank">ベストマッチ</span>
               <span class="badge-pct">相性 <span data-count="${pct}">${pct}</span>%</span>
             </div>
             <div class="prof-name">${sv.name}</div>
@@ -2557,30 +2581,31 @@ function renderResult() {
           <p class="strength">${sv.strength}</p>
           ${matchedQs.length ? `
           <div>
-            <div class="sub-ttl">マッチした理由（あなたが「わかる！」したカード）</div>
+            <div class="sub-ttl">マッチした理由（あなたが選んだ答え）</div>
             <div class="reasons">
               ${matchedQs.map(m => `
                 <div class="reason-row">
-                  <img class="reason-thumb" src="${m.q.img}" alt="" loading="lazy">
-                  <span class="reason-title">${m.q.name}</span>
+                  <img class="reason-thumb" src="${m.o.img}" alt="" loading="lazy">
+                  <span class="reason-title">${m.o.label}<small class="reason-q">${m.q.name}</small></span>
                   <span class="reason-pt">+${m.pt}pt</span>
                 </div>
               `).join('')}
             </div>
           </div>` : ''}
           <div class="price-box reveal">
-            <div class="sub-ttl">料金と会社補助（上限 5,000円/月）の目安</div>
+            <div class="sub-ttl">料金と会社補助（料金の50%・月5,000円まで）の目安</div>
             <div class="price-head">
               <span class="plan-name">${sv.plan}</span>
               <span class="plan-yen">${priceLabel(sv)}<small> / 月</small></span>
             </div>
             <div class="plan-note">${sv.priceNote}／${sv.checkedAt.replace(/-/g, '/')} 時点</div>
-            <div class="budget-bar"><div class="budget-fill ${over ? 'over' : ''}" style="--w: ${budgetPct}%"></div></div>
-            <div class="budget-meta ${over ? 'over' : ''}">
-              <span>${over ? '補助の上限を超えます' : '補助の上限内に収まります'}</span>
-              <span>${over ? `超過 約${(-remain).toLocaleString()}円` : `残り約${remain.toLocaleString()}円`}</span>
+            <div class="budget-bar" role="img" aria-label="月額のうち会社補助${approx}${cost.sub.toLocaleString()}円、自己負担${approx}${cost.self.toLocaleString()}円"><div class="budget-fill" style="--w: ${cost.pct}%"></div></div>
+            <div class="budget-meta">
+              <span>会社補助 ${approx}${cost.sub.toLocaleString()}円${cost.capped ? '（上限）' : ''}</span>
+              <span class="self-pay">自己負担 ${approx}${cost.self.toLocaleString()}円</span>
             </div>
             <div class="rules">
+              <span class="rule-chip">✓ 料金の50%を補助（1サービスにつき月5,000円まで）</span>
               <span class="rule-chip">✓ 月払いのみ対象（年払いは対象外）</span>
               <span class="rule-chip">✓ 毎月請求書を提出</span>
             </div>
@@ -2620,7 +2645,7 @@ function renderResult() {
                 <span class="comp-pct">${item.pct}%</span>
               </div>
               <div class="comp-bar"><div class="comp-bar-fill" style="--w: ${item.pct}%; --c: ${item.sv.color}; --i: ${n}"></div></div>
-              <div class="comp-sub">${item.sv.persona} ／ ${priceLabel(item.sv)}</div>
+              <div class="comp-sub">自己負担 ${item.sv.isEstimate ? '約' : ''}${subsidyOf(item.sv).self.toLocaleString()}円/月 ／ ${item.sv.persona}</div>
             </div>
           </button>
         `).join('')}
@@ -2722,14 +2747,14 @@ window.addEventListener('resize', () => { if (state.screen === 'start') updateCo
 $('btn-start').addEventListener('click', () => {
   state.idx = 0;
   state.answers = [];
-  QUESTIONS.forEach(q => { const im = new Image(); im.src = q.img; });
+  QUESTIONS.forEach(q => { [q.a.img, q.b.img].forEach(src => { const im = new Image(); im.src = src; }); });
   renderLive();
   go('quiz');
   renderDeck();
 });
 
-$('btn-yes').addEventListener('click', () => commitSwipe(true));
-$('btn-no').addEventListener('click', () => commitSwipe(false));
+$('btn-b').addEventListener('click', () => commitSwipe(true));
+$('btn-a').addEventListener('click', () => commitSwipe(false));
 $('btn-undo').addEventListener('click', undoSwipe);
 
 $('profile-modal').addEventListener('click', (e) => {
