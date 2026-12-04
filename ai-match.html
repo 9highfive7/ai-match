@@ -1166,6 +1166,7 @@ html.has-vt .screen.active { animation: none; }
 
 .reason-thumb { width: 42px; height: 32px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
 .reason-title { flex: 1; font-weight: 700; }
+.pct-note { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin: -6px 2px 0; }
 .reason-q { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; }
 .reason-pt { font-size: 11.5px; font-weight: 900; color: var(--beni); background: var(--beni-soft); padding: 2px 8px; border-radius: 999px; }
 
@@ -1494,7 +1495,7 @@ html.has-vt .screen.active { animation: none; }
 
       <button type="button" class="cta-btn" id="btn-start">診断をはじめる<svg class="i"><use href="#i-arrow"/></svg></button>
       <p class="pattern-note" id="pattern-note"></p>
-      <p class="start-note">全<span data-qcount>15</span>問・約1分 ／ 回答はどこにも送信・保存されません</p>
+      <p class="start-note">全<span data-qcount>15</span>問・約1分（コードを書く人は＋6問）／ 回答はどこにも送信・保存されません</p>
     </div>
   </section>
 
@@ -1687,103 +1688,138 @@ SERVICES.forEach(sv => { ['male', 'female'].forEach(g => { sv.avatars[g] = sv.av
 const patternNoteEl = document.getElementById('pattern-note');
 if (patternNoteEl) patternNoteEl.textContent = '♥ 今回の運命の世界線は『' + PATTERN_NAMES[AVATAR_PATTERN] + '』のパートナーたちです';
 
-// 二択カード：左（a）か右（b）を選ぶ。配点 s の順は SERVICES と同じ
-// [ChatGPT, Gemini, Claude, Microsoft Copilot, GitHub Copilot, Cursor, Perplexity]
-// 設計（spec-v2.md §3-3）：一般向け5サービスは各4枚・3点、開発向け2サービスは各3枚・4点で登場し、
-// 補助の1点を各サービス2つずつ置いて、どのサービスも取れる最高点を14点にそろえる。得意な答えは左右に半々。
-// 写真は既存の img/card/ を答えごとに使う（左右で2枚並べる）。
-// 配点を変えたら node tools/simulate-scores.js で、単独マッチ率の差と1位・2位の差を確認すること
+// 二択カード（好み・優先順位の二択）。左（a）か右（b）を選ぶ。
+// 配点 s の順は SERVICES と同じ [ChatGPT, Gemini, Claude, Microsoft Copilot, GitHub Copilot, Cursor, Perplexity]
+// kind: 'gate' = 最初の1問（コードを書くか。点は入らない）／'common' = 全員に出す／'dev' = コードを書く人にだけ出す
+// 配点の考え方（spec-v2.md §3-4）：できるサービスには全部点を入れ、いちばん得意（ネイティブ）なところを厚くする。
+//   例：Google系 → Gemini 3・ChatGPT 1・Claude 1。common はふだん使いの相性（5サービス）、dev はコード編（5つ）の判定に使う
+// 配点を変えたら node tools/simulate-scores.js で偏りと差の開き方を確認すること
 const QUESTIONS = [
   {
-    id: 1,
-    name: '選ぶ決め手',
-    say: 'サブスクを選ぶなら、決め手は？',
-    a: { label: '定番', text: 'いちばん使われている安心感', ex: '使い方を調べやすい・周りに聞ける', img: 'img/card/q12.jpg', s: [3, 0, 0, 0, 0, 0, 0] },
-    b: { label: 'Google連携', text: 'Gmail・ドライブ・カレンダーとつながる', ex: '私用メールの整理、予定の確認', img: 'img/card/q02.jpg', s: [0, 3, 0, 0, 0, 0, 0] }
+    kind: 'gate',
+    name: 'はじめに',
+    say: 'プログラミング（コードを書くこと）はする？',
+    a: { label: 'しない', text: 'コードはほとんど書かない', ex: '文章・調べもの・資料づくりが中心', img: 'img/card/q06.jpg', s: [0, 0, 0, 0, 0, 0, 0] },
+    b: { label: 'する', text: '仕事や趣味でコードを書く', ex: '「する」を選ぶと、コード編の6問が増えます', img: 'img/card/q13.jpg', s: [0, 0, 0, 0, 0, 0, 0] }
   },
   {
-    id: 2,
-    name: '最初に頼むこと',
-    say: 'AIに最初に頼むなら？',
-    a: { label: '考えの整理', text: 'まとまらないアイデアを、対話で形に', ex: '勉強計画・旅行の計画・ブログの構成', img: 'img/card/q06.jpg', s: [0, 0, 3, 0, 0, 0, 0] },
-    b: { label: '調べもの', text: '出典リンクつきで、最新情報を集める', ex: 'ニュースや技術トレンドの下調べ', img: 'img/card/q07.jpg', s: [0, 1, 0, 0, 0, 0, 3] }
+    kind: 'common',
+    name: 'いちばん期待すること',
+    say: 'AIにいちばん期待するのは？',
+    a: { label: '何でも1つで', text: '調べもの・画像・音声まで1つで', ex: '旅行の計画から献立まで', img: 'img/card/q12.jpg', s: [3, 1, 0, 1, 0, 0, 0] },
+    b: { label: '深く正確に', text: '1つのことを、深く正確に', ex: '勉強中のテーマを掘り下げる', img: 'img/card/q04.jpg', s: [0, 0, 3, 0, 0, 0, 3] }
   },
   {
-    id: 3,
-    name: 'パソコンでの作業',
-    say: 'パソコンで手伝ってほしいのは？',
-    a: { label: 'Officeの作業', text: 'Word・Excel・PowerPointの中で', ex: 'お知らせ文、家計簿の表、勉強会のスライド', img: 'img/card/q05.jpg', s: [0, 0, 0, 3, 0, 0, 0] },
-    b: { label: 'コードを書く', text: 'エディタで、打つそばから補完', ex: '個人開発、学習用のスクリプト', img: 'img/card/q13.jpg', s: [0, 0, 0, 0, 4, 1, 0] }
-  },
-  {
-    id: 4,
-    name: '読ませたいもの',
-    say: 'AIに読ませたいのは？',
-    a: { label: '動画・音声', text: 'YouTubeや音声解説で、ざっくり理解', ex: '動画の要点、資料をラジオ風に聴く', img: 'img/card/q11.jpg', s: [1, 3, 0, 0, 0, 0, 0] },
-    b: { label: '長い資料', text: 'PDFを丸ごと、根拠の場所まで', ex: '公開されている白書・論文・取扱説明書', img: 'img/card/q04.jpg', s: [0, 0, 3, 0, 0, 0, 1] }
-  },
-  {
-    id: 5,
-    name: '渡したいもの',
-    say: 'AIに渡すなら、どっち？',
-    a: { label: '表データ', text: 'グラフや集計にしてほしい', ex: '家計簿、公開されている統計データ', img: 'img/card/q10.jpg', s: [3, 0, 0, 1, 0, 0, 0] },
-    b: { label: '自分の文章', text: '伝わる日本語に整えてほしい', ex: '自己紹介文・お礼状・ブログ', img: 'img/card/q01.jpg', s: [0, 0, 3, 0, 0, 0, 0] }
-  },
-  {
-    id: 6,
-    name: '作りたいもの',
-    say: 'AIと作りたいのは？',
-    a: { label: '動くもの', text: 'Webページや小さなツールを、まるごと', ex: '趣味のサイト、学習用のミニアプリ', img: 'img/card/q14.jpg', s: [0, 0, 0, 0, 1, 4, 0] },
-    b: { label: '画像', text: 'イラストやバナーを、文章の指示で', ex: 'イベントの告知、ブログのアイキャッチ', img: 'img/card/q03.jpg', s: [3, 1, 0, 0, 0, 0, 0] }
-  },
-  {
-    id: 7,
+    kind: 'common',
     name: 'ふだんの道具',
     say: 'ふだんの道具に近いのは？',
-    a: { label: 'Google系', text: 'Gmail・ドライブ・Android', ex: 'Chromeで検索、写真はGoogleフォト', img: 'img/card/q02.jpg', s: [0, 3, 0, 0, 0, 0, 0] },
-    b: { label: 'Microsoft系', text: 'Outlook・OneDrive・Windows', ex: 'Edgeで検索、ファイルはOneDrive', img: 'img/card/q09.jpg', s: [0, 0, 0, 3, 0, 0, 0] }
+    a: { label: 'Google系', text: 'Gmail・ドライブ・Android', ex: 'Chromeで検索、写真はGoogleフォト', img: 'img/card/q02.jpg', s: [1, 3, 1, 0, 0, 0, 0] },
+    b: { label: 'Microsoft系', text: 'Outlook・OneDrive・Windows', ex: 'Edgeで検索、ファイルはOneDrive', img: 'img/card/q09.jpg', s: [1, 0, 0, 3, 0, 0, 0] }
   },
   {
-    id: 8,
-    name: '調べたあと',
-    say: '調べものをしたら、次は？',
-    a: { label: '裏を取る', text: '情報の出どころを1つずつ確かめる', ex: '比較記事やランキングの裏取り', img: 'img/card/q04.jpg', s: [0, 0, 0, 0, 0, 0, 3] },
-    b: { label: '資料にする', text: 'WordやPowerPointにまとめる', ex: '勉強会の資料、趣味の会の報告', img: 'img/card/q05.jpg', s: [0, 0, 1, 3, 0, 0, 0] }
+    kind: 'common',
+    name: '返事の好み',
+    say: 'AIの返事は、どっちが好み？',
+    a: { label: 'テンポよく', text: '案をどんどん出してくれる', ex: '旅行プランの候補を10個', img: 'img/card/q06.jpg', s: [3, 0, 0, 1, 0, 0, 0] },
+    b: { label: 'じっくり', text: '筋道立てて、注意点まで', ex: '理由やおすすめしない点も', img: 'img/card/q01.jpg', s: [0, 0, 3, 0, 0, 0, 1] }
   },
   {
-    id: 9,
-    name: '教わりたいこと',
-    say: 'AIに教わるなら？',
-    a: { label: '文章のコツ', text: '伝わる書き方を添削してもらう', ex: 'ブログやお礼状の言い回し', img: 'img/card/q01.jpg', s: [0, 0, 3, 0, 0, 0, 0] },
-    b: { label: 'コードのコツ', text: 'コードの意味と、直し方の理由', ex: '学習中のコード、公開されているサンプル', img: 'img/card/q08.jpg', s: [0, 0, 0, 0, 4, 1, 0] }
+    kind: 'common',
+    name: '作りたいもの',
+    say: 'AIと作りたいのは？',
+    a: { label: '画像', text: 'イラストや画像を、言葉で', ex: 'イベントの告知、アイキャッチ', img: 'img/card/q03.jpg', s: [3, 3, 0, 1, 0, 0, 0] },
+    b: { label: '資料の中身', text: 'スライドや文書の中身', ex: '勉強会の資料、報告書の構成', img: 'img/card/q05.jpg', s: [0, 0, 2, 2, 0, 0, 0] }
   },
   {
-    id: 10,
-    name: 'ちょっと頼むなら',
-    say: 'ちょっと頼むなら、どっち？',
-    a: { label: 'ページの要約', text: 'いま開いているページを、その場で要約', ex: 'ニュース記事、英語のページ', img: 'img/card/q09.jpg', s: [0, 0, 0, 1, 0, 0, 3] },
-    b: { label: '写真の手直し', text: '写真やイラストを、言葉で編集', ex: '趣味の写真の背景を変える', img: 'img/card/q03.jpg', s: [1, 3, 0, 0, 0, 0, 0] }
+    kind: 'common',
+    name: '読ませたいもの',
+    say: 'AIに読ませたいのは？',
+    a: { label: '長い資料', text: '長いPDFや本を、丸ごと', ex: '公開の白書・論文・取扱説明書', img: 'img/card/q04.jpg', s: [2, 1, 3, 0, 0, 0, 0] },
+    b: { label: '見ているページ', text: 'ブラウザで開いているページ', ex: 'ニュース記事、英語のページ', img: 'img/card/q09.jpg', s: [0, 2, 0, 2, 0, 0, 3] }
   },
   {
-    id: 11,
-    name: 'コードとのつきあい方',
-    say: 'コードを書くなら？（書かない人は、近いほうでOK）',
-    a: { label: '自分で書く', text: '自分で書いて、補完や解説を頼む', ex: '学習中のコード、個人開発', img: 'img/card/q08.jpg', s: [0, 0, 0, 0, 4, 0, 0] },
-    b: { label: 'AIに任せる', text: '要件を伝えて、AIに組み上げてもらう', ex: 'Webツールの試作、複数ファイルの修正', img: 'img/card/q14.jpg', s: [0, 0, 1, 0, 0, 4, 0] }
+    kind: 'common',
+    name: 'ニュースや話題',
+    say: 'ニュースや話題を追うなら？',
+    a: { label: '出典つき', text: '今日のニュースを、出典リンクつきで', ex: '業界ニュース、話題のまとめ', img: 'img/card/q07.jpg', s: [0, 0, 0, 0, 0, 0, 3] },
+    b: { label: '動画で', text: 'YouTubeや動画で、ざっくり', ex: '解説動画の要点だけ', img: 'img/card/q11.jpg', s: [0, 3, 0, 0, 0, 0, 0] }
   },
   {
-    id: 12,
-    name: '手伝ってほしいこと',
-    say: 'AIに手伝ってほしいのは？',
-    a: { label: 'Excelの表', text: '関数や表づくりのコツ', ex: '家計簿の集計、関数の組み合わせ', img: 'img/card/q10.jpg', s: [0, 0, 0, 3, 0, 0, 0] },
-    b: { label: '声で相談', text: 'おしゃべりしながら考えを整理', ex: '移動中や家事の合間に', img: 'img/card/q11.jpg', s: [3, 0, 0, 0, 0, 0, 1] }
+    kind: 'common',
+    name: '文章を書くとき',
+    say: '文章を書くとき、AIにいてほしいのは？',
+    a: { label: 'Wordやメールの中', text: 'その画面で、そのまま下書き', ex: 'お知らせ文、案内メール', img: 'img/card/q05.jpg', s: [0, 2, 0, 3, 0, 0, 0] },
+    b: { label: '別の画面で推敲', text: '言い回しや構成を一緒に練る', ex: 'ブログや自己紹介文', img: 'img/card/q06.jpg', s: [1, 0, 3, 0, 0, 0, 0] }
   },
   {
-    id: 13,
-    name: '気になるサービス',
-    say: '気になるWebサービスを見つけたら？',
-    a: { label: '自分でも作る', text: '画面を見ながら「ここ直して」と作ってみる', ex: '趣味のサイトの見た目づくり', img: 'img/card/q15.jpg', s: [0, 0, 0, 0, 1, 4, 0] },
-    b: { label: '比べて選ぶ', text: '似たサービスを出典つきで比較', ex: '料金や機能の比較表', img: 'img/card/q07.jpg', s: [0, 0, 0, 0, 0, 0, 3] }
+    kind: 'common',
+    name: '表データ',
+    say: '表データを渡したら？',
+    a: { label: 'Excelの中で', text: '関数や表づくりを手伝う', ex: '家計簿の集計、関数の組み合わせ', img: 'img/card/q10.jpg', s: [0, 0, 0, 3, 0, 0, 0] },
+    b: { label: '分析おまかせ', text: 'グラフや傾向まで出してほしい', ex: '公開されている統計データ', img: 'img/card/q14.jpg', s: [3, 0, 2, 0, 0, 0, 0] }
+  },
+  {
+    kind: 'common',
+    name: '答えで大事なこと',
+    say: 'AIの答えで、大事にしたいのは？',
+    a: { label: '出典', text: 'どこに書いてあるか、出典リンク', ex: '比較記事やランキングの裏取り', img: 'img/card/q07.jpg', s: [0, 2, 0, 0, 0, 0, 3] },
+    b: { label: '文章の完成度', text: 'そのまま使える、読みやすい文章', ex: 'お礼状やブログの下書き', img: 'img/card/q01.jpg', s: [1, 0, 3, 0, 0, 0, 0] }
+  },
+  {
+    kind: 'common',
+    name: 'AIとのつきあい方',
+    say: 'AIとのつきあい方は？',
+    a: { label: '相棒として', text: '好みを覚えて、声でも話せる', ex: '移動中に声で相談', img: 'img/card/q11.jpg', s: [3, 0, 0, 0, 0, 0, 0] },
+    b: { label: '道具として', text: '必要なときだけ、さっと使う', ex: '調べものや確認をすぐに', img: 'img/card/q12.jpg', s: [0, 0, 1, 1, 0, 0, 3] }
+  },
+  {
+    kind: 'common',
+    name: '調べもの',
+    say: '調べものは、どっち派？',
+    a: { label: 'じっくり調査', text: '時間をかけて、調査レポートに', ex: '旅行先や資格の下調べ', img: 'img/card/q04.jpg', s: [0, 3, 1, 0, 0, 0, 1] },
+    b: { label: 'さっと答え', text: 'すぐに、短く答えがほしい', ex: 'ちょっとした疑問', img: 'img/card/q09.jpg', s: [1, 0, 0, 1, 0, 0, 2] }
+  },
+  {
+    kind: 'dev',
+    name: 'コードの書き方',
+    say: 'AIとコードを書くなら？',
+    a: { label: '補完', text: '打つそばから、続きを補完', ex: 'ふだんの開発を少し速く', img: 'img/card/q13.jpg', s: [0, 0, 0, 0, 3, 2, 0] },
+    b: { label: 'まとめて任せる', text: 'やりたいことを伝えて、まとめて書く', ex: '機能追加や修正をまるごと', img: 'img/card/q14.jpg', s: [1, 2, 3, 0, 1, 1, 0] }
+  },
+  {
+    kind: 'dev',
+    name: '使う場所',
+    say: 'AIを使う場所は？',
+    a: { label: 'いつものエディタ', text: 'VS Codeなど、今のエディタに足す', ex: '使い慣れた環境のまま', img: 'img/card/q08.jpg', s: [1, 0, 1, 0, 3, 0, 0] },
+    b: { label: 'AI中心のエディタ', text: 'AIが組み込まれたエディタに乗り換え', ex: 'エディタごとAIに寄せる', img: 'img/card/q15.jpg', s: [0, 3, 0, 0, 0, 3, 0] }
+  },
+  {
+    kind: 'dev',
+    name: '料金の考え方',
+    say: '料金の考え方は？',
+    a: { label: 'なるべく安く', text: '補完があれば、安いほうがいい', ex: 'まずは手ごろに試したい', img: 'img/card/q12.jpg', s: [0, 1, 0, 0, 3, 1, 0] },
+    b: { label: '任せる範囲重視', text: '高くても、任せられる範囲が広い', ex: '大きな作業もまとめて任せたい', img: 'img/card/q14.jpg', s: [2, 1, 2, 0, 0, 2, 0] }
+  },
+  {
+    kind: 'dev',
+    name: '任せ方',
+    say: 'AIへの任せ方は？',
+    a: { label: 'ターミナルで指示', text: 'ターミナルから指示して作業させる', ex: 'テストや修正まで一気に', img: 'img/card/q13.jpg', s: [1, 0, 3, 0, 0, 0, 0] },
+    b: { label: '画面を見ながら', text: '画面を見ながら、一緒に手直し', ex: '見た目を確かめつつ「ここ直して」', img: 'img/card/q15.jpg', s: [0, 1, 0, 0, 1, 3, 0] }
+  },
+  {
+    kind: 'dev',
+    name: '進め方',
+    say: '作業の進め方は？',
+    a: { label: 'じっくり相談', text: '大きな改修を、方針から相談', ex: '設計の見直し、大きなリファクタ', img: 'img/card/q06.jpg', s: [0, 0, 3, 0, 0, 1, 0] },
+    b: { label: '並行でたくさん', text: '小さなタスクを、クラウドで並行', ex: '細かい修正をまとめて片づける', img: 'img/card/q09.jpg', s: [3, 0, 0, 0, 2, 0, 0] }
+  },
+  {
+    kind: 'dev',
+    name: '試したいこと',
+    say: 'AIと試したいのは？',
+    a: { label: 'GitHubで', text: 'PRやレビューまで手伝ってほしい', ex: 'Issueから修正、レビューのたたき台', img: 'img/card/q08.jpg', s: [3, 0, 2, 0, 2, 0, 0] },
+    b: { label: 'ブラウザで試作', text: '動くアプリを、手早く試作', ex: '趣味のWebアプリ、デモ', img: 'img/card/q15.jpg', s: [0, 3, 1, 0, 0, 1, 0] }
   }
 ];
 
@@ -1863,7 +1899,7 @@ window.addEventListener('popstate', (e) => {
   closeProfileModal();
   let s = (e.state && e.state.screen) || 'self';
   if (s !== 'self' && !state.self) s = 'self';
-  if (s === 'quiz' || s === 'match' || (s === 'result' && state.answers.length < QUESTIONS.length)) s = 'start';
+  if (s === 'quiz' || s === 'match' || (s === 'result' && state.answers.length < DECK.length)) s = 'start';
   if (s === 'start') enterStart();
   showScreen(s);
 });
@@ -2094,17 +2130,41 @@ function bindSheen(el) {
 }
 
 // ===== QUIZ: LIVE RANKING =====
+// いま出しているカードの並び。最初の1問（gate）で「する」を選んだら、コード編（dev）を足す
+const NON_DEV = QUESTIONS.filter(q => q.kind !== 'dev');
+let DECK = NON_DEV;
+function setDeckForGate(codes) { DECK = codes ? QUESTIONS : NON_DEV; }
+
 // i 問目で選んだ答え（answers[i]: true = 右の b、false = 左の a）
-function picked(i) { return state.answers[i] ? QUESTIONS[i].b : QUESTIONS[i].a; }
+function picked(i) { return state.answers[i] ? DECK[i].b : DECK[i].a; }
 
-// そのAIが取れる最高点（各カードで、そのAIに点が多いほうを選んだ場合の合計）
-const POSSIBLE = SERVICES.map((_, k) => QUESTIONS.reduce((sum, q) => sum + Math.max(q.a.s[k], q.b.s[k]), 0));
+// 判定は2つ：ふだん使い（common のカード・5サービス）と、コード編（dev のカード・5つ）
+const MAIN_IDS = [0, 1, 2, 3, 6];   // ChatGPT, Gemini, Claude, Microsoft Copilot, Perplexity
+const CODE_IDS = [0, 1, 2, 4, 5];   // ChatGPT（Codex）, Gemini（Antigravity）, Claude（Claude Code）, GitHub Copilot, Cursor
+const CODE_LABEL = { 0: 'ChatGPT（Codex）', 1: 'Gemini（Antigravity）', 2: 'Claude（Claude Code）', 4: 'GitHub Copilot', 5: 'Cursor' };
+const PCT_MIN = 20, PCT_MAX = 90;   // 相性%は 20〜90%。100%（＝これしかない）とは言わない
 
-function currentScores() {
+// そのサービスが、その種類のカードで取れる最高点
+function possibleOf(kind, k) {
+  return QUESTIONS.filter(q => q.kind === kind).reduce((sum, q) => sum + Math.max(q.a.s[k], q.b.s[k]), 0);
+}
+const POSSIBLE = {
+  common: SERVICES.map((_, k) => possibleOf('common', k)),
+  dev: SERVICES.map((_, k) => possibleOf('dev', k))
+};
+
+function scoresOf(kind) {
   const scores = SERVICES.map(() => 0);
   state.answers.forEach((_, i) => {
-    picked(i).s.forEach((pt, k) => { scores[k] += pt; });
+    if (DECK[i].kind === kind) picked(i).s.forEach((pt, k) => { scores[k] += pt; });
   });
+  return scores;
+}
+
+// 「いまの相性」バー用（全カードの合計）
+function currentScores() {
+  const scores = SERVICES.map(() => 0);
+  state.answers.forEach((_, i) => { picked(i).s.forEach((pt, k) => { scores[k] += pt; }); });
   return scores;
 }
 
@@ -2149,7 +2209,7 @@ function updateLive(animate) {
 
 // ドラッグ中に「その向きに払ったら点が入るAI」を浮かせて見せる（ratio > 0 = 右の b、< 0 = 左の a）
 function previewLive(ratio) {
-  const q = QUESTIONS[state.idx];
+  const q = DECK[state.idx];
   if (!q) return;
   const o = ratio >= 0 ? q.b : q.a;
   const p = Math.abs(ratio);
@@ -2188,13 +2248,13 @@ function optHtml(o, side) {
     </div>`;
 }
 
-function buildCardEl(q, depth) {
+function buildCardEl(q, depth, pos) {
   const div = document.createElement('div');
   div.className = 'card ' + (depth === 0 ? 'front' : 'back');
   div.style.setProperty('--d', depth);
   div.style.zIndex = String(3 - depth);
-  const segs = QUESTIONS.map((_, i) => {
-    const cls = i < q.id - 1 ? 'done' : (i === q.id - 1 ? 'now' : '');
+  const segs = DECK.map((_, i) => {
+    const cls = i < pos ? 'done' : (i === pos ? 'now' : '');
     return `<div class="prog-seg ${cls}"></div>`;
   }).join('');
   div.innerHTML = `
@@ -2208,7 +2268,7 @@ function buildCardEl(q, depth) {
       <div class="stamp pick-a">${q.a.label}</div>
       <div class="stamp pick-b">${q.b.label}</div>
       <div class="photo-meta">
-        <div class="q-num">Q${q.id} / ${QUESTIONS.length} ・ どっち派？</div>
+        <div class="q-num">${q.kind === 'gate' ? 'はじめに' : `Q${pos} / ${DECK.length - 1}`}${q.kind === 'dev' ? ' ・ コード編' : ' ・ どっち派？'}</div>
         <div class="q-title">${q.name}</div>
       </div>
     </div>
@@ -2226,15 +2286,15 @@ function renderDeck(enterFrom) {
   $('btn-undo').disabled = state.idx === 0;
   setTilt(0);
 
-  if (state.idx >= QUESTIONS.length) {
+  if (state.idx >= DECK.length) {
     finishQuiz();
     return;
   }
 
   for (let d = 2; d >= 0; d--) {
-    const q = QUESTIONS[state.idx + d];
+    const q = DECK[state.idx + d];
     if (!q) continue;
-    const el = buildCardEl(q, d);
+    const el = buildCardEl(q, d, state.idx + d);
     deck.appendChild(el);
     if (d === 0) {
       bindSwipe(el);
@@ -2246,8 +2306,8 @@ function renderDeck(enterFrom) {
       }
     }
   }
-  const q = QUESTIONS[state.idx];
-  $('quiz-live').textContent = `質問${q.id}／${QUESTIONS.length}：${q.say}　左：${q.a.label}、${q.a.text}。右：${q.b.label}、${q.b.text}`;
+  const q = DECK[state.idx];
+  $('quiz-live').textContent = `${q.kind === 'gate' ? 'はじめに' : `質問${state.idx}／${DECK.length - 1}`}：${q.say}　左：${q.a.label}、${q.a.text}。右：${q.b.label}、${q.b.text}`;
   $('btn-a-lb').textContent = q.a.label;
   $('btn-b-lb').textContent = q.b.label;
   $('btn-a').setAttribute('aria-label', `左：${q.a.label}（${q.a.text}）`);
@@ -2336,11 +2396,12 @@ function bindSwipe(card) {
 
 // pickB: true = 右（b）を選んだ、false = 左（a）を選んだ
 function commitSwipe(pickB, fling) {
-  if (state.busy || state.screen !== 'quiz' || state.idx >= QUESTIONS.length) return;
+  if (state.busy || state.screen !== 'quiz' || state.idx >= DECK.length) return;
   const card = document.querySelector('#deck .card.front');
   if (!card) return;
   state.busy = true;
-  const q = QUESTIONS[state.idx];
+  const q = DECK[state.idx];
+  if (q.kind === 'gate') setDeckForGate(pickB);
   const dir = pickB ? 1 : -1;
   const speed = fling ? Math.min(2.5, Math.max(1, Math.abs(fling.vx))) : 1;
   const dur = REDUCED ? 1 : Math.round(380 / speed);
@@ -2381,27 +2442,36 @@ function undoSwipe() {
   renderDeck(last ? 1 : -1);
 }
 
-// ===== SCORING（spec-v2.md §4 の判定ロジック）=====
-// 相性% = そのAIの点 / そのAIが取れる最高点（POSSIBLE。全サービス同じ点数にそろえてある）
-function calcResult() {
-  const scores = currentScores();
-  const pcts = scores.map((sc, k) => (POSSIBLE[k] > 0 ? Math.round(100 * sc / POSSIBLE[k]) : 0));
-  const maxScore = Math.max(...scores);
-  const topIndices = scores.map((sc, i) => ({ sc, i })).filter(x => x.sc === maxScore).map(x => x.i);
+// ===== SCORING（spec-v2.md §4-3 の判定ロジック）=====
+// 相性% = 20 + 70 × そのAIの点 / そのAIが取れる最高点（20〜90%）。順位も同じ割合で決める
+function rank(kind, ids) {
+  const scores = scoresOf(kind);
+  const pcts = SERVICES.map(() => null);
+  ids.forEach(k => {
+    const max = POSSIBLE[kind][k];
+    pcts[k] = max > 0 ? Math.round(PCT_MIN + (PCT_MAX - PCT_MIN) * scores[k] / max) : PCT_MIN;
+  });
+  const order = ids.slice().sort((a, b) => pcts[b] - pcts[a] || a - b);
+  return { scores, pcts, order };
+}
 
+function calcResult() {
+  const main = rank('common', MAIN_IDS);
+  const top = main.pcts[main.order[0]];
+  const topIndices = main.order.filter(k => main.pcts[k] === top);
   let mode = 'single';
   if (topIndices.length === 2) mode = 'double';
   else if (topIndices.length === 3) mode = 'triple';
   else if (topIndices.length >= 4) mode = 'all';
-
-  return { scores, pcts, topIndices, mode, maxScore };
+  const code = DECK.some(q => q.kind === 'dev') ? rank('dev', CODE_IDS) : null;
+  return { pcts: main.pcts, order: main.order, topIndices, mode, code };
 }
 
-// そのAIが得意な答え（配点3以上）が出てくるカードの数と、そのうち得意なほうを選んだ数
+// ふだん使いのカードのうち、そのAIが得意な答え（配点3以上）があるカードの数と、そのうち得意なほうを選んだ数
 function strongStats(k) {
   let total = 0, hit = 0;
-  QUESTIONS.forEach((q, i) => {
-    if (q.a.s[k] < 3 && q.b.s[k] < 3) return;
+  DECK.forEach((q, i) => {
+    if (q.kind !== 'common' || (q.a.s[k] < 3 && q.b.s[k] < 3)) return;
     total++;
     if (i < state.answers.length && picked(i).s[k] >= 3) hit++;
   });
@@ -2511,25 +2581,26 @@ function stopFx() {
 }
 
 // ===== RESULT =====
+// ふだん使いの5サービスの相性（相性%そのもので描く。外周＝100%）
 function radarHtml(res) {
-  const n = SERVICES.length, c = 150, R = 108;
+  const ids = MAIN_IDS, n = ids.length, c = 150, R = 108;
   const pt = (i, r) => {
     const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
     return [c + Math.cos(a) * r, c + Math.sin(a) * r];
   };
-  const ring = (f) => SERVICES.map((_, i) => pt(i, R * f).join(',')).join(' ');
-  const vals = res.pcts.map(p => p / 100);
-  const shape = vals.map((v, i) => pt(i, R * (0.12 + 0.88 * v)).join(',')).join(' ');
-  const faces = SERVICES.map((sv, i) => {
+  const ring = (f) => ids.map((_, i) => pt(i, R * f).join(',')).join(' ');
+  const shape = ids.map((k, i) => pt(i, R * (res.pcts[k] / 100)).join(',')).join(' ');
+  const faces = ids.map((k, i) => {
+    const sv = SERVICES[k];
     const [x, y] = pt(i, R + 26);
-    const top = res.maxScore > 0 && res.scores[i] === res.maxScore;
+    const top = res.topIndices.includes(k);
     return `<span class="radar-face ${top ? 'top' : ''}" style="left:${x / 3}%; top:${y / 3}%; --g:${sv.grad}" title="${sv.name}"><img src="${getAvatar(sv)}" alt="${sv.name}"></span>`;
   }).join('');
   return `
     <div class="radar-wrap">
-      <svg viewBox="0 0 300 300" role="img" aria-label="7名のAIとの相性チャート">
+      <svg viewBox="0 0 300 300" role="img" aria-label="ふだん使いの${n}名との相性チャート">
         ${[0.25, 0.5, 0.75, 1].map(f => `<polygon class="radar-grid" points="${ring(f)}"/>`).join('')}
-        ${SERVICES.map((_, i) => { const [x, y] = pt(i, R); return `<line class="radar-axis" x1="${c}" y1="${c}" x2="${x}" y2="${y}"/>`; }).join('')}
+        ${ids.map((_, i) => { const [x, y] = pt(i, R); return `<line class="radar-axis" x1="${c}" y1="${c}" x2="${x}" y2="${y}"/>`; }).join('')}
         <polygon class="radar-shape" points="${shape}"/>
       </svg>
       ${faces}
@@ -2543,7 +2614,7 @@ function renderResult() {
   const primaryIds = res.topIndices;
 
   let headTitle = 'いちばん相性がいいAIパートナー';
-  let headSub = `${QUESTIONS.length}問の「どっち派？」で選んだ答えから判定しました。`;
+  let headSub = 'ふだん使いの「どっち派？」で選んだ答えから判定しました。';
   if (primaryIds.length === 1) {
     const st = strongStats(primaryIds[0]), nm = SERVICES[primaryIds[0]].name;
     headSub = `${nm} が得意な${st.total}問のうち、${st.hit}問で ${nm} 向きの答えを選びました。`;
@@ -2555,9 +2626,12 @@ function renderResult() {
   const cardsHtml = primaryIds.map(svIdx => {
     const sv = SERVICES[svIdx];
     const pct = res.pcts[svIdx];
-    const matchedQs = QUESTIONS
-      .map((q, qi) => ({ q, o: picked(qi), pt: picked(qi).s[svIdx] }))
-      .filter(x => x.pt > 0)
+    const matchedQs = DECK
+      .map((q, qi) => ({ q, o: qi < state.answers.length ? picked(qi) : null }))
+      .filter(x => x.q.kind === 'common' && x.o && x.o.s[svIdx] > 0)
+      .map(x => ({ ...x, pt: x.o.s[svIdx] }))
+      .sort((a, b) => b.pt - a.pt)
+      .slice(0, 5)
       .sort((a, b) => b.pt - a.pt);
     const cost = subsidyOf(sv);
     const approx = sv.isEstimate ? '約' : '';
@@ -2625,13 +2699,12 @@ function renderResult() {
     `;
   }).join('');
 
-  const sortedAll = SERVICES.map((sv, i) => ({ sv, i, pct: res.pcts[i], sc: res.scores[i] }))
-    .sort((a, b) => b.sc - a.sc || a.i - b.i);
+  const sortedAll = res.order.map(i => ({ sv: SERVICES[i], i, pct: res.pcts[i] }));
 
   const compareHtml = `
     <section class="block-section reveal">
       <div class="section-label">
-        <span>7名のAIパートナーとの相性</span>
+        <span>ふだん使いの相性（${MAIN_IDS.length}名）</span>
         <span class="section-hint">タップで詳細</span>
       </div>
       ${radarHtml(res)}
@@ -2652,6 +2725,35 @@ function renderResult() {
       </div>
     </section>
   `;
+
+  // 相性%は目安。コード編は、コードを書く人にだけ出す
+  const pctNote = `<p class="pct-note">相性%は、選んだ答えがそのAIの得意なことにどれだけ合っているかの目安です（最大${PCT_MAX}%）。どのAIも、ここに出ていないことも一通りできます。</p>`;
+  const codeHtml = res.code ? `
+    <section class="block-section reveal">
+      <div class="section-label">
+        <span>コードを書くなら</span>
+        <span class="section-hint">コード編${DECK.filter(q => q.kind === 'dev').length}問から</span>
+      </div>
+      <div class="compare-list">
+        ${res.code.order.map((k, n) => {
+          const sv = SERVICES[k], pc = res.code.pcts[k];
+          const bundled = MAIN_IDS.includes(k);
+          return `
+          <button type="button" class="comp-item" data-comp-idx="${k}">
+            <img class="comp-avatar" src="${getAvatar(sv)}" alt="" loading="lazy">
+            <div class="comp-info">
+              <div class="comp-top">
+                <span class="comp-name">${CODE_LABEL[k]}</span>
+                <span class="comp-pct">${pc}%</span>
+              </div>
+              <div class="comp-bar"><div class="comp-bar-fill" style="--w: ${pc}%; --c: ${sv.color}; --i: ${n}"></div></div>
+              <div class="comp-sub">${bundled ? `${sv.plan} で使えます` : `自己負担 ${sv.isEstimate ? '約' : ''}${subsidyOf(sv).self.toLocaleString()}円/月 ／ ${sv.persona}`}</div>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+    </section>` : `
+    <p class="pct-note">GitHub Copilot・Cursor はコードを書く人向けです。最初の質問で「する」を選ぶと、コード編も判定します。</p>`;
 
   const todoHtml = `
     <section class="block-section reveal">
@@ -2674,6 +2776,8 @@ function renderResult() {
     </div>
     ${cardsHtml}
     ${compareHtml}
+    ${pctNote}
+    ${codeHtml}
     ${todoHtml}
   `;
 
@@ -2712,7 +2816,7 @@ function observeReveals(root) {
 
 // ===== INIT & EVENTS =====
 initTheme();
-document.querySelectorAll('[data-qcount]').forEach(el => { el.textContent = QUESTIONS.length; });
+document.querySelectorAll('[data-qcount]').forEach(el => { el.textContent = NON_DEV.length; });
 renderSelfFaces();
 try { history.replaceState({ screen: 'self' }, ''); } catch (e) {}
 
@@ -2747,6 +2851,7 @@ window.addEventListener('resize', () => { if (state.screen === 'start') updateCo
 $('btn-start').addEventListener('click', () => {
   state.idx = 0;
   state.answers = [];
+  setDeckForGate(false);
   QUESTIONS.forEach(q => { [q.a.img, q.b.img].forEach(src => { const im = new Image(); im.src = src; }); });
   renderLive();
   go('quiz');
