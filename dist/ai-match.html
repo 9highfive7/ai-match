@@ -1676,8 +1676,8 @@ const SERVICES = [
     mixGender: 'male'
   }
 ];
-const PATTERN_NAMES = { p1: 'スタンダード版', p2: '日本人統一版', p3: '爽やかカジュアル版', p4: '大人スマート版', p5: '外国人版' };
-const AVATAR_PATTERN = 'p' + (1 + Math.floor(Math.random() * 5));
+const PATTERN_NAMES = { p1: 'スタンダード版', p2: '日本人統一版', p3: '爽やかカジュアル版', p4: '大人スマート版', p5: '外国人版', p6: 'ジム・筋トレ版', p7: '純喫茶レトロ版', p8: 'クリスマス版', p9: '大人の落ち着き版', p10: 'どうぶつ版' };
+const AVATAR_PATTERN = 'p' + (1 + Math.floor(Math.random() * Object.keys(PATTERN_NAMES).length));
 SERVICES.forEach(sv => { ['male', 'female'].forEach(g => { sv.avatars[g] = sv.avatars[g].replace(/\.jpg$/, '-' + AVATAR_PATTERN + '.jpg'); }); });
 const patternNoteEl = document.getElementById('pattern-note');
 if (patternNoteEl) patternNoteEl.textContent = '♥ 今回の運命の世界線は『' + PATTERN_NAMES[AVATAR_PATTERN] + '』のパートナーたちです';
